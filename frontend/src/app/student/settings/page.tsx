@@ -1,67 +1,120 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { Moon, Sun, Monitor, Bell, Shield, Key } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import React, { useState } from "react";
+import { Bell, CheckCircle2, Clock, Shield } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { PageEntrance } from "@/components/ui/MotionPrimitives";
+import { cn } from "@/lib/utils";
 
 export default function Settings() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const [notifPrefs, setNotifPrefs] = useState([
+    { id: "email", label: "Email Notifications", desc: "Receive deadline digests and mentor feedback updates.", enabled: true },
+    { id: "push", label: "Push Notifications", desc: "Real-time session reminders 15 minutes before start.", enabled: true },
+    { id: "ai", label: "AI Mentor Alerts", desc: "Proactive study nudges when attendance or topic mastery dips.", enabled: true },
+    { id: "tasks", label: "Task Reminders", desc: "Daily evening check-in for pending assignments.", enabled: false },
+  ]);
+  const [studyWindow, setStudyWindow] = useState("Afternoon (2:00 PM - 6:00 PM)");
+  const [savedBanner, setSavedBanner] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const themes = [
-    { icon: Sun, label: 'Light', value: 'light' },
-    { icon: Moon, label: 'Dark', value: 'dark' },
-    { icon: Monitor, label: 'System', value: 'system' }
-  ];
+  const togglePref = (id: string) => {
+    setNotifPrefs((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, enabled: !item.enabled } : item))
+    );
+  };
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto pb-12">
-      <header>
-        <h1 className="text-3xl font-bold text-[var(--main)]">Settings</h1>
-      </header>
+    <PageEntrance className="space-y-6 max-w-4xl mx-auto pb-8">
+      <PageHeader
+        eyebrow="Preferences"
+        title="Student Settings"
+        description="Manage notification channels, preferred study blocks, and academic privacy."
+        action={
+          <Button onClick={() => setSavedBanner(true)}>Save Preferences</Button>
+        }
+      />
 
-      <div className="space-y-6">
-         <section className="p-6 border border-[var(--border)] rounded-2xl bg-[var(--surface)] shadow-sm">
-           <h2 className="text-lg font-semibold text-[var(--contrast)] mb-4 border-b border-[var(--border)] pb-2">Appearance</h2>
-           <div className="flex gap-4 mt-4">
-             {mounted && themes.map((t) => {
-               const isActive = theme === t.value;
-               return (
-                 <button 
-                   key={t.value} 
-                   onClick={() => setTheme(t.value)}
-                   className={`flex flex-col items-center gap-2 p-4 border rounded-xl flex-1 transition-all ${
-                     isActive 
-                       ? 'border-[var(--main)] bg-[var(--main)]/5' 
-                       : 'border-[var(--border)] hover:bg-[var(--fade)]'
-                   }`}
-                 >
-                   <t.icon className={`w-6 h-6 ${isActive ? 'text-[var(--main)]' : 'text-[var(--muted)]'}`} />
-                   <span className={`text-sm font-medium ${isActive ? 'text-[var(--main)]' : 'text-[var(--muted)]'}`}>{t.label}</span>
-                 </button>
-               );
-             })}
-           </div>
-         </section>
+      {savedBanner && (
+        <div className="p-3.5 rounded-[14px] bg-[#DDF3F0] border border-[#35B6B0]/40 text-[#168F91] text-sm font-semibold flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" /> Your preferences have been updated.
+          </span>
+          <button type="button" onClick={() => setSavedBanner(false)} className="text-xs underline cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
 
-         <section className="p-6 border border-[var(--border)] rounded-2xl bg-[var(--surface)] shadow-sm">
-           <h2 className="text-lg font-semibold text-[var(--contrast)] mb-4 border-b border-[var(--border)] pb-2">Notifications</h2>
-           <div className="space-y-4 mt-4">
-             {['Email Notifications', 'Push Notifications', 'AI Mentor Alerts', 'Task Reminders'].map((opt, i) => (
-               <div key={i} className="flex items-center justify-between">
-                 <span className="text-sm font-medium text-[var(--contrast)]">{opt}</span>
-                 <div className={`w-10 h-6 rounded-full flex items-center p-1 cursor-pointer transition-colors ${i < 3 ? 'bg-[var(--main)]' : 'bg-[var(--border)]'}`}>
-                   <div className={`w-4 h-4 rounded-full bg-white transition-transform ${i < 3 ? 'translate-x-4' : 'translate-x-0'}`}></div>
-                 </div>
-               </div>
-             ))}
-           </div>
-         </section>
-      </div>
-    </div>
+      <Card className="p-6 space-y-5">
+        <div className="flex items-center gap-2.5 border-b border-[#EADFE2] pb-3">
+          <Bell className="w-4 h-4 text-[#641E35]" />
+          <h2 className="text-lg font-bold font-display text-[#30252A]">Notifications</h2>
+        </div>
+        <div className="space-y-4">
+          {notifPrefs.map((opt) => (
+            <div key={opt.id} className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[#30252A]">{opt.label}</p>
+                <p className="text-xs text-[#786A70] mt-0.5">{opt.desc}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={opt.enabled}
+                onClick={() => togglePref(opt.id)}
+                className={cn(
+                  "w-11 h-6 rounded-full flex items-center p-1 transition-colors shrink-0 cursor-pointer",
+                  opt.enabled ? "bg-[#168F91]" : "bg-[#EADFE2]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "w-4 h-4 rounded-full bg-white shadow-xs transition-transform",
+                    opt.enabled ? "translate-x-5" : "translate-x-0"
+                  )}
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center gap-2.5 border-b border-[#EADFE2] pb-3">
+          <Clock className="w-4 h-4 text-[#168F91]" />
+          <h2 className="text-lg font-bold font-display text-[#30252A]">Study Plan Preferences</h2>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-[#30252A]">Preferred Focus Window</p>
+            <p className="text-xs text-[#786A70]">AI Mentor prioritizes scheduling deep-work blocks here.</p>
+          </div>
+          <select
+            value={studyWindow}
+            onChange={(e) => setStudyWindow(e.target.value)}
+            className="h-10 rounded-[12px] border border-[#EADFE2] bg-white px-3 text-sm text-[#30252A] focus:outline-none focus:ring-2 focus:ring-[#641E35]/20"
+          >
+            <option>Morning (8:00 AM - 12:00 PM)</option>
+            <option>Afternoon (2:00 PM - 6:00 PM)</option>
+            <option>Evening (6:00 PM - 10:00 PM)</option>
+          </select>
+        </div>
+      </Card>
+
+      <Card className="p-6 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Shield className="w-4 h-4 text-[#641E35]" />
+            <h2 className="text-lg font-bold font-display text-[#30252A]">Academic Privacy</h2>
+          </div>
+          <Badge variant="success">Protected</Badge>
+        </div>
+        <p className="text-sm text-[#786A70]">
+          Your progress telemetry and AI study sessions are visible only to you and your assigned faculty mentor.
+        </p>
+      </Card>
+    </PageEntrance>
   );
 }

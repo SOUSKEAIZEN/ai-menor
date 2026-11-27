@@ -1,186 +1,293 @@
 "use client";
 
-import React, { useState } from 'react';
-import { 
-  Users, AlertTriangle, Calendar, CheckSquare, TrendingDown, 
-  TrendingUp, Activity, MessageSquare, Plus, Check, X, ShieldAlert,
-  Brain, FileText, Target, BookOpen, Presentation, Phone
-} from 'lucide-react';
-import Link from 'next/link';
-import { useDemoStore } from '@/store/demo-state';
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  AlertTriangle,
+  Brain,
+  Calendar,
+  Check,
+  CheckCircle2,
+  CheckSquare,
+  FileText,
+  MessageSquare,
+  Phone,
+  Plus,
+  Presentation,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  X,
+} from "lucide-react";
+import { useDemoStore } from "@/store/demo-state";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageEntrance } from "@/components/ui/MotionPrimitives";
+import { cn } from "@/lib/utils";
 
 export default function MentorDashboard() {
-  const { 
-    mentor, 
-    mentees, 
-    mentoringPriorities, 
-    mentorMeetings, 
-    mentorFollowUps, 
+  const {
+    mentor,
+    mentees,
+    mentoringPriorities,
+    mentorMeetings,
+    mentorFollowUps,
     interventionOutcomes,
     dismissPriority,
     actionPriority,
-    completeFollowUp
+    completeFollowUp,
   } = useDemoStore();
 
-  const [activeTab, setActiveTab] = useState<'priorities' | 'followups' | 'outcomes'>('priorities');
+  const [activeTab, setActiveTab] = useState<"priorities" | "followups" | "outcomes">("priorities");
 
-  const pendingPriorities = mentoringPriorities.filter(p => p.status === 'Pending');
-  const pendingFollowUps = mentorFollowUps.filter(f => f.status !== 'Completed');
-  const todaysMeetings = mentorMeetings.filter(m => m.date === 'Today' && m.status === 'Scheduled');
-  const atRiskStudents = mentees.filter(m => m.status === 'At Risk' || m.status === 'Needs Attention');
+  const pendingPriorities = mentoringPriorities.filter((p) => p.status === "Pending");
+  const pendingFollowUps = mentorFollowUps.filter((f) => f.status !== "Completed");
+  const todaysMeetings = mentorMeetings.filter(
+    (m) => m.date === "Today" && m.status === "Scheduled"
+  );
+  const atRiskStudents = mentees.filter(
+    (m) => m.status === "At Risk" || m.status === "Needs Attention"
+  );
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold text-gradient">Good morning, {mentor.name.split(' ')[0]}</h1>
-        <p className="text-[var(--muted)]">Your AI Co-pilot has prepared today's mentoring priorities.</p>
-      </header>
-      
-      {/* Top statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-        <div className="p-6 rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-[var(--muted)]">Total Assigned</h3>
-            <Users className="w-5 h-5 text-blue-500" />
+    <PageEntrance className="space-y-6 pb-8">
+      {/* Header Banner */}
+      <Card variant="blush" className="p-5 sm:p-7">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <Badge variant="ai">AI Co-pilot Brief Ready</Badge>
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-[#481629]">
+              Good morning, {mentor.name.split(" ")[0]}
+            </h1>
+            <p className="text-sm text-[#30252A]/80">
+              {pendingPriorities.length} student priorities require your review and{" "}
+              <span className="font-semibold text-[#641E35]">{atRiskStudents.length} mentees</span> are flagged on the watchlist.
+            </p>
           </div>
-          <p className="text-3xl font-bold text-[var(--contrast)]">{mentees.length}</p>
-          <p className="text-xs text-[var(--muted)] mt-2">Active students</p>
-        </div>
-        <div className="p-6 rounded-3xl border border-orange-500/20 bg-orange-500/5 backdrop-blur-md shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-orange-500">Need Attention</h3>
-            <AlertTriangle className="w-5 h-5 text-orange-500" />
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Button asChild variant="outline">
+              <Link href="/mentor/students">
+                <Users className="w-4 h-4" /> View Roster
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/mentor/meetings">
+                <Calendar className="w-4 h-4" /> Meetings
+              </Link>
+            </Button>
           </div>
-          <p className="text-3xl font-bold text-orange-500">{atRiskStudents.length}</p>
-          <p className="text-xs text-[var(--muted)] mt-2">At risk or falling behind</p>
         </div>
-        <div className="p-6 rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-[var(--muted)]">Today's Meetings</h3>
-            <Calendar className="w-5 h-5 text-indigo-500" />
+      </Card>
+
+      {/* Top KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#786A70]">
+              Total Assigned
+            </span>
+            <div className="w-9 h-9 rounded-[11px] bg-[#DDF3F0] text-[#168F91] border border-[#35B6B0]/35 flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-bold text-[var(--contrast)]">{todaysMeetings.length}</p>
-          <p className="text-xs text-[var(--muted)] mt-2">Scheduled for today</p>
-        </div>
-        <div className="p-6 rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md shadow-sm hover:shadow-md transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-[var(--muted)]">Pending Follow-ups</h3>
-            <CheckSquare className="w-5 h-5 text-[var(--main)]" />
+          <p className="text-3xl font-extrabold font-display text-[#30252A]">{mentees.length}</p>
+          <p className="text-xs text-[#786A70] mt-1">Active mentees</p>
+        </Card>
+
+        <Card variant="blush" className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#641E35]">
+              Need Attention
+            </span>
+            <div className="w-9 h-9 rounded-[11px] bg-white border border-[#EAC2CE] text-[#641E35] flex items-center justify-center">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-3xl font-bold text-[var(--contrast)]">{pendingFollowUps.length}</p>
-          <p className="text-xs text-[var(--muted)] mt-2">{pendingFollowUps.filter(f => f.status === 'Overdue').length} overdue</p>
-        </div>
+          <p className="text-3xl font-extrabold font-display text-[#481629]">{atRiskStudents.length}</p>
+          <p className="text-xs text-[#641E35]/80 mt-1">At risk or falling behind</p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#786A70]">
+              Today&apos;s Meetings
+            </span>
+            <div className="w-9 h-9 rounded-[11px] bg-[#FAEDF0] text-[#641E35] border border-[#EAC2CE] flex items-center justify-center">
+              <Calendar className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-3xl font-extrabold font-display text-[#30252A]">{todaysMeetings.length}</p>
+          <p className="text-xs text-[#786A70] mt-1">Scheduled today</p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#786A70]">
+              Pending Follow-ups
+            </span>
+            <div className="w-9 h-9 rounded-[11px] bg-[#FAEDF0] text-[#641E35] border border-[#EAC2CE] flex items-center justify-center">
+              <CheckSquare className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-3xl font-extrabold font-display text-[#30252A]">{pendingFollowUps.length}</p>
+          <p className="text-xs text-[#641E35] font-medium mt-1">
+            {pendingFollowUps.filter((f) => f.status === "Overdue").length} overdue
+          </p>
+        </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-        
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Column */}
-        <div className="lg:col-span-2 space-y-8">
-          
+        <div className="lg:col-span-2 space-y-6">
           {/* Workflow Tabs */}
-          <div className="flex gap-2 p-1.5 bg-surface/50 backdrop-blur-md border border-border/40 rounded-2xl overflow-x-auto custom-scrollbar">
-            <button 
-              onClick={() => setActiveTab('priorities')}
-              className={`flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${activeTab === 'priorities' ? 'bg-[var(--main)] text-white shadow-md' : 'text-[var(--muted)] hover:text-[var(--contrast)] hover:bg-surface'}`}
+          <div className="flex gap-1.5 p-1.5 bg-[#FAEDF0]/90 border border-[#EADFE2] rounded-[16px] overflow-x-auto custom-scrollbar">
+            <button
+              type="button"
+              onClick={() => setActiveTab("priorities")}
+              className={cn(
+                "flex-1 min-w-[125px] py-2 px-3.5 rounded-[12px] text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2",
+                activeTab === "priorities"
+                  ? "bg-white text-[#641E35] shadow-xs border border-[#EADFE2]"
+                  : "text-[#786A70] hover:text-[#30252A]"
+              )}
             >
               AI Priorities
-              {pendingPriorities.length > 0 && <span className="ml-2 px-1.5 py-0.5 rounded-full bg-white/20 text-xs">{pendingPriorities.length}</span>}
+              {pendingPriorities.length > 0 && (
+                <span className="px-2 py-0.5 rounded-[7px] bg-[#641E35] text-white text-[11px]">
+                  {pendingPriorities.length}
+                </span>
+              )}
             </button>
-            <button 
-              onClick={() => setActiveTab('followups')}
-              className={`flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${activeTab === 'followups' ? 'bg-[var(--main)] text-white shadow-md' : 'text-[var(--muted)] hover:text-[var(--contrast)] hover:bg-surface'}`}
+            <button
+              type="button"
+              onClick={() => setActiveTab("followups")}
+              className={cn(
+                "flex-1 min-w-[125px] py-2 px-3.5 rounded-[12px] text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2",
+                activeTab === "followups"
+                  ? "bg-white text-[#641E35] shadow-xs border border-[#EADFE2]"
+                  : "text-[#786A70] hover:text-[#30252A]"
+              )}
             >
               Follow-ups
-              {pendingFollowUps.length > 0 && <span className="ml-2 px-1.5 py-0.5 rounded-full bg-white/20 text-xs">{pendingFollowUps.length}</span>}
+              {pendingFollowUps.length > 0 && (
+                <span className="px-2 py-0.5 rounded-[7px] bg-[#DDF3F0] text-[#168F91] text-[11px]">
+                  {pendingFollowUps.length}
+                </span>
+              )}
             </button>
-            <button 
-              onClick={() => setActiveTab('outcomes')}
-              className={`flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-medium transition-all ${activeTab === 'outcomes' ? 'bg-[var(--main)] text-white shadow-md' : 'text-[var(--muted)] hover:text-[var(--contrast)] hover:bg-surface'}`}
+            <button
+              type="button"
+              onClick={() => setActiveTab("outcomes")}
+              className={cn(
+                "flex-1 min-w-[125px] py-2 px-3.5 rounded-[12px] text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                activeTab === "outcomes"
+                  ? "bg-white text-[#641E35] shadow-xs border border-[#EADFE2]"
+                  : "text-[#786A70] hover:text-[#30252A]"
+              )}
             >
               Outcomes
             </button>
           </div>
 
-          {activeTab === 'priorities' && (
+          {activeTab === "priorities" && (
             <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-[var(--contrast)] flex items-center gap-2">
-                  <Brain className="w-6 h-6 text-indigo-500" />
+                <h2 className="text-lg font-bold font-display text-[#30252A] flex items-center gap-2">
+                  <Brain className="w-5 h-5 text-[#168F91]" />
                   Mentoring Priorities
                 </h2>
-                <span className="text-sm text-[var(--muted)]">AI-generated evidence</span>
+                <span className="text-xs font-medium text-[#786A70]">AI-generated evidence</span>
               </div>
-              
+
               {pendingPriorities.length === 0 ? (
-                <div className="p-8 text-center rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md">
-                  <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3 opacity-50" />
-                  <p className="text-[var(--contrast)] font-medium">All caught up!</p>
-                  <p className="text-sm text-[var(--muted)]">No pending AI priorities.</p>
-                </div>
+                <EmptyState
+                  icon={<CheckCircle2 className="w-5 h-5 text-[#168F91]" />}
+                  title="All caught up!"
+                  description="No pending AI priorities require your attention right now."
+                />
               ) : (
                 <div className="space-y-4">
-                  {pendingPriorities.map(priority => {
-                    const mentee = mentees.find(m => m.id === priority.menteeId);
+                  {pendingPriorities.map((priority) => {
+                    const mentee = mentees.find((m) => m.id === priority.menteeId);
                     return (
-                      <div key={priority.id} className="p-5 md:p-6 rounded-3xl border border-indigo-500/20 bg-indigo-500/5 backdrop-blur-md shadow-sm transition-all relative overflow-hidden group">
-                        <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-indigo-500 to-purple-500"></div>
-                        <div className="flex flex-col md:flex-row gap-6">
-                          {/* Student Brief */}
+                      <Card key={priority.id} className="p-5 sm:p-6 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#641E35] to-[#35B6B0]" />
+                        <div className="flex flex-col md:flex-row gap-5 pl-2">
                           <div className="md:w-1/3 space-y-3">
                             <div className="flex items-center gap-3">
-                               <div className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center font-bold text-[var(--main)] shrink-0 shadow-sm">
-                                  {priority.menteeName.charAt(0)}
-                               </div>
-                               <div>
-                                  <Link href={`/mentor/students/${priority.menteeId}`} className="font-bold text-[var(--contrast)] hover:text-[var(--main)] transition-colors">{priority.menteeName}</Link>
-                                  <div className="flex gap-2 text-xs mt-0.5">
-                                    <span className="text-[var(--muted)]">GPA: {mentee?.gpa}</span>
-                                    <span className={mentee?.trend === 'down' ? 'text-red-500' : 'text-green-500'}>Att: {mentee?.attendance}%</span>
-                                  </div>
-                               </div>
+                              <div className="w-10 h-10 rounded-[12px] bg-[#FAEDF0] border border-[#EAC2CE] flex items-center justify-center font-bold text-[#641E35] shrink-0">
+                                {priority.menteeName.charAt(0)}
+                              </div>
+                              <div>
+                                <Link
+                                  href={`/mentor/students/${priority.menteeId}`}
+                                  className="font-bold text-sm text-[#30252A] hover:text-[#641E35] transition-colors"
+                                >
+                                  {priority.menteeName}
+                                </Link>
+                                <div className="flex gap-2 text-xs mt-0.5 text-[#786A70]">
+                                  <span>GPA: {mentee?.gpa}</span>
+                                  <span
+                                    className={
+                                      mentee?.trend === "down"
+                                        ? "text-[#641E35] font-semibold"
+                                        : "text-[#168F91] font-semibold"
+                                    }
+                                  >
+                                    Att: {mentee?.attendance}%
+                                  </span>
+                                </div>
+                              </div>
                             </div>
-                            <div className="text-xs text-[var(--muted)] bg-surface/50 p-2 rounded-xl border border-border/40">
-                              <span className="font-semibold text-indigo-500 block mb-1">AI Brief:</span>
+                            <div className="text-xs text-[#30252A] bg-[#DDF3F0]/55 p-3 rounded-[12px] border border-[#35B6B0]/30">
+                              <span className="font-bold text-[#168F91] block mb-1">AI Brief</span>
                               {mentee?.aiBrief}
                             </div>
                           </div>
-                          
-                          {/* AI Evidence & Action */}
-                          <div className="flex-1 flex flex-col justify-between">
+
+                          <div className="flex-1 flex flex-col justify-between gap-4">
                             <div>
-                               <div className="flex items-center gap-2 mb-2">
-                                 <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 text-xs font-bold border border-indigo-500/20 uppercase tracking-wider">{priority.type} Alert</span>
-                               </div>
-                               <h3 className="text-lg font-bold text-[var(--contrast)] mb-1">{priority.suggestion}</h3>
-                               <p className="text-sm text-[var(--muted)] bg-[var(--background)]/50 p-3 rounded-xl border border-border/40 flex items-start gap-2">
-                                 <FileText className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
-                                 {priority.evidence}
-                               </p>
+                              <Badge variant={priority.type === "General" ? "ai" : "warning"} className="mb-2">
+                                {priority.type} Alert
+                              </Badge>
+                              <h3 className="text-base sm:text-lg font-bold font-display text-[#30252A] mb-2">
+                                {priority.suggestion}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-[#786A70] bg-[#FBF8F7] p-3 rounded-[12px] border border-[#EADFE2] flex items-start gap-2">
+                                <FileText className="w-4 h-4 text-[#641E35] shrink-0 mt-0.5" />
+                                <span>{priority.evidence}</span>
+                              </p>
                             </div>
-                            
-                            <div className="mt-4 flex flex-wrap items-center gap-2">
-                               <button 
-                                 onClick={() => actionPriority(priority.id, 'Schedule 1:1 Review')}
-                                 className="px-4 py-2 rounded-xl bg-[var(--main)] text-white text-sm font-medium shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                               >
-                                 Schedule 1:1
-                               </button>
-                               <button 
-                                 onClick={() => actionPriority(priority.id, 'Assign Support')}
-                                 className="px-4 py-2 rounded-xl bg-surface border border-border/60 text-[var(--contrast)] text-sm font-medium hover:bg-surface/80 transition-colors"
-                               >
-                                 Assign Support
-                               </button>
-                               <button 
-                                 onClick={() => dismissPriority(priority.id)}
-                                 className="px-4 py-2 rounded-xl text-[var(--muted)] hover:text-red-500 text-sm font-medium transition-colors ml-auto flex items-center gap-1"
-                               >
-                                 <X className="w-4 h-4" /> Dismiss
-                               </button>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                size="sm"
+                                onClick={() => actionPriority(priority.id, "Schedule 1:1 Review")}
+                              >
+                                Schedule 1:1
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => actionPriority(priority.id, "Assign Support")}
+                              >
+                                Assign Support
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => dismissPriority(priority.id)}
+                                className="ml-auto text-[#786A70]"
+                              >
+                                <X className="w-4 h-4" /> Dismiss
+                              </Button>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </Card>
                     );
                   })}
                 </div>
@@ -188,93 +295,120 @@ export default function MentorDashboard() {
             </section>
           )}
 
-          {activeTab === 'followups' && (
+          {activeTab === "followups" && (
             <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[var(--contrast)]">Pending Follow-ups</h2>
-              <div className="grid grid-cols-1 gap-3">
-                {pendingFollowUps.length === 0 ? (
-                  <div className="p-8 text-center rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md">
-                    <p className="text-[var(--muted)]">No pending follow-ups.</p>
-                  </div>
-                ) : (
-                  pendingFollowUps.map(f => (
-                    <div key={f.id} className="p-4 rounded-2xl border border-border/40 bg-surface/40 backdrop-blur-md flex items-center justify-between group hover:border-[var(--main)]/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <button 
+              <h2 className="text-lg font-bold font-display text-[#30252A]">Pending Follow-ups</h2>
+              {pendingFollowUps.length === 0 ? (
+                <EmptyState
+                  icon={<CheckCircle2 className="w-5 h-5 text-[#168F91]" />}
+                  title="No pending follow-ups"
+                  description="All assigned mentor follow-up items are complete."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {pendingFollowUps.map((f) => (
+                    <Card key={f.id} className="p-4 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <button
+                          type="button"
                           onClick={() => completeFollowUp(f.id)}
-                          className="w-6 h-6 rounded-full border-2 border-[var(--muted)] flex items-center justify-center text-transparent hover:border-green-500 hover:text-green-500 transition-colors"
+                          aria-label={`Complete follow-up for ${f.menteeName}`}
+                          className="w-6 h-6 rounded-[8px] border-2 border-[#EAC2CE] flex items-center justify-center text-transparent hover:border-[#168F91] hover:text-[#168F91] transition-colors shrink-0 cursor-pointer"
                         >
-                          <Check className="w-4 h-4" />
+                          <Check className="w-3.5 h-3.5" />
                         </button>
                         <div>
-                          <p className="font-medium text-[var(--contrast)]">{f.task}</p>
-                          <div className="flex items-center gap-2 text-xs mt-1">
-                            <span className="font-medium text-[var(--main)]">{f.menteeName}</span>
-                            <span className="text-border/40">•</span>
-                            <span className={f.status === 'Overdue' ? 'text-red-500 font-medium' : 'text-[var(--muted)]'}>Due: {f.dueDate}</span>
-                          </div>
+                          <p className="font-semibold text-sm text-[#30252A]">{f.task}</p>
+                          <p className="text-xs mt-0.5 text-[#786A70]">
+                            <span className="font-semibold text-[#641E35]">{f.menteeName}</span> •{" "}
+                            <span className={f.status === "Overdue" ? "text-[#641E35] font-semibold" : ""}>
+                              Due: {f.dueDate}
+                            </span>
+                          </p>
                         </div>
                       </div>
-                    </div>
-                  ))
-                )}
-              </div>
+                      <Badge variant={f.status === "Overdue" ? "danger" : "warning"}>
+                        {f.status}
+                      </Badge>
+                    </Card>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
-          {activeTab === 'outcomes' && (
+          {activeTab === "outcomes" && (
             <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[var(--contrast)]">Intervention Outcomes</h2>
-              <div className="grid grid-cols-1 gap-4">
-                {interventionOutcomes.map(outcome => (
-                  <div key={outcome.id} className="p-5 rounded-2xl border border-border/40 bg-surface/40 backdrop-blur-md flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-sm transition-shadow">
+              <h2 className="text-lg font-bold font-display text-[#30252A]">
+                Intervention Outcomes
+              </h2>
+              <div className="space-y-3">
+                {interventionOutcomes.map((outcome) => (
+                  <Card
+                    key={outcome.id}
+                    className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  >
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-[var(--contrast)]">{outcome.menteeName}</span>
-                        <span className="text-xs text-[var(--muted)]">{outcome.date}</span>
+                        <span className="font-bold text-sm text-[#30252A]">
+                          {outcome.menteeName}
+                        </span>
+                        <span className="text-xs text-[#786A70]">{outcome.date}</span>
                       </div>
-                      <p className="text-sm text-[var(--muted)]">Action: {outcome.intervention}</p>
+                      <p className="text-xs sm:text-sm text-[#786A70]">
+                        Action: {outcome.intervention}
+                      </p>
                     </div>
-                    <div className={`px-4 py-2 rounded-xl text-sm font-medium border flex items-center gap-2 ${
-                      outcome.status === 'Positive' ? 'bg-green-500/10 text-green-500 border-green-500/20' : 
-                      outcome.status === 'Negative' ? 'bg-red-500/10 text-red-500 border-red-500/20' : 
-                      'bg-gray-500/10 text-gray-500 border-gray-500/20'
-                    }`}>
-                      {outcome.status === 'Positive' && <TrendingUp className="w-4 h-4" />}
-                      {outcome.status === 'Negative' && <TrendingDown className="w-4 h-4" />}
-                      {outcome.status === 'Neutral' && <Activity className="w-4 h-4" />}
+                    <Badge
+                      variant={
+                        outcome.status === "Positive"
+                          ? "success"
+                          : outcome.status === "Negative"
+                          ? "danger"
+                          : "outline"
+                      }
+                      className="w-fit py-1.5 px-3"
+                    >
+                      {outcome.status === "Positive" && <TrendingUp className="w-3.5 h-3.5" />}
+                      {outcome.status === "Negative" && <TrendingDown className="w-3.5 h-3.5" />}
+                      {outcome.status === "Neutral" && <Activity className="w-3.5 h-3.5" />}
                       {outcome.outcome}
-                    </div>
-                  </div>
+                    </Badge>
+                  </Card>
                 ))}
               </div>
             </section>
           )}
-
         </div>
 
         {/* Right Sidebar */}
         <div className="space-y-6">
-          {/* Today's Meetings */}
-          <section className="p-6 rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md shadow-sm">
-            <h2 className="text-lg font-bold text-[var(--contrast)] mb-4 flex items-center gap-2">
-              <Presentation className="w-5 h-5 text-indigo-500" /> Today's Meetings
+          <Card className="p-5 sm:p-6 space-y-4">
+            <h2 className="text-lg font-bold font-display text-[#30252A] flex items-center gap-2">
+              <Presentation className="w-5 h-5 text-[#641E35]" /> Today&apos;s Meetings
             </h2>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {todaysMeetings.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">No meetings scheduled for today.</p>
+                <p className="text-sm text-[#786A70]">No meetings scheduled for today.</p>
               ) : (
-                todaysMeetings.map(mtg => (
-                  <div key={mtg.id} className="p-4 rounded-2xl bg-background/50 border border-border/40 relative overflow-hidden group hover:border-indigo-500/30 transition-colors">
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[var(--main)] rounded-l-2xl"></div>
-                    <div className="flex justify-between items-start mb-2">
-                      <h4 className="font-bold text-[var(--contrast)]">{mtg.menteeName}</h4>
-                      <span className="text-xs font-bold text-[var(--main)] bg-[var(--main)]/10 px-2 py-0.5 rounded-full">{mtg.time}</span>
+                todaysMeetings.map((mtg) => (
+                  <div
+                    key={mtg.id}
+                    className="p-4 rounded-[16px] bg-[#FBF8F7] border border-[#EADFE2] space-y-2 relative overflow-hidden"
+                  >
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#641E35]" />
+                    <div className="flex justify-between items-start gap-2 pl-2">
+                      <h4 className="font-bold text-sm text-[#30252A]">{mtg.menteeName}</h4>
+                      <Badge variant="secondary">{mtg.time}</Badge>
                     </div>
-                    <p className="text-xs text-[var(--muted)] mb-3">{mtg.purpose}</p>
-                    <div className="flex items-center justify-between text-xs font-medium text-[var(--contrast)]">
-                      <span className="flex items-center gap-1.5 bg-surface px-2 py-1 rounded-lg border border-border/40">
-                        {mtg.type === 'Online' ? <Phone className="w-3 h-3 text-indigo-400" /> : <Users className="w-3 h-3 text-orange-400" />}
+                    <p className="text-xs text-[#786A70] pl-2">{mtg.purpose}</p>
+                    <div className="pl-2 pt-1">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[9px] bg-white border border-[#EADFE2] text-xs font-medium text-[#30252A]">
+                        {mtg.type === "Online" ? (
+                          <Phone className="w-3 h-3 text-[#168F91]" />
+                        ) : (
+                          <Users className="w-3 h-3 text-[#641E35]" />
+                        )}
                         {mtg.location}
                       </span>
                     </div>
@@ -282,62 +416,50 @@ export default function MentorDashboard() {
                 ))
               )}
             </div>
-            <button className="w-full mt-4 py-2.5 rounded-xl border border-dashed border-border text-sm font-medium text-[var(--muted)] hover:text-[var(--contrast)] hover:border-border/80 transition-colors flex items-center justify-center gap-2">
-              <Plus className="w-4 h-4" /> Schedule Meeting
-            </button>
-          </section>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/mentor/meetings">
+                <Plus className="w-4 h-4" /> Manage Meetings
+              </Link>
+            </Button>
+          </Card>
 
-          {/* Mentee Roster Overview */}
-          <section className="p-6 rounded-3xl border border-border/40 bg-surface/40 backdrop-blur-md shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-[var(--contrast)] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[var(--main)]" /> Priority Watchlist
+          <Card className="p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold font-display text-[#30252A] flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#641E35]" /> Priority Watchlist
               </h2>
-              <Link href="/mentor/students" className="text-xs font-bold text-[var(--main)] hover:underline">View All</Link>
+              <Link href="/mentor/students" className="text-xs font-semibold text-[#641E35] hover:underline">
+                View All
+              </Link>
             </div>
-            <div className="space-y-3">
-              {atRiskStudents.map(student => (
-                <div key={student.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-background/50 transition-colors border border-transparent hover:border-border/40 group">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-surface border border-border flex items-center justify-center font-bold text-[var(--main)] text-sm shrink-0 shadow-sm">
+            <div className="space-y-2.5">
+              {atRiskStudents.map((student) => (
+                <div
+                  key={student.id}
+                  className="flex items-center justify-between p-3 rounded-[14px] bg-[#FAEDF0]/65 border border-[#EAC2CE]/70"
+                >
+                  <Link href={`/mentor/students/${student.id}`} className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-[11px] bg-white border border-[#EADFE2] flex items-center justify-center font-bold text-[#641E35] text-sm shrink-0">
                       {student.name.charAt(0)}
                     </div>
-                    <div>
-                      <p className="font-bold text-sm text-[var(--contrast)] group-hover:text-[var(--main)] transition-colors">{student.name}</p>
-                      <p className={`text-xs ${student.status === 'At Risk' ? 'text-red-500' : 'text-orange-500'}`}>{student.status}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[#30252A] truncate">{student.name}</p>
+                      <p className="text-xs font-semibold text-[#641E35]">{student.status}</p>
                     </div>
-                  </div>
-                  <Link href={`/mentor/messages`} className="p-2 rounded-lg text-[var(--muted)] hover:bg-[var(--main)]/10 hover:text-[var(--main)] transition-colors">
+                  </Link>
+                  <Link
+                    href="/mentor/messages"
+                    aria-label={`Message ${student.name}`}
+                    className="p-2 rounded-[10px] bg-white border border-[#EADFE2] text-[#641E35] hover:bg-[#641E35] hover:text-white transition-colors shrink-0"
+                  >
                     <MessageSquare className="w-4 h-4" />
                   </Link>
                 </div>
               ))}
             </div>
-          </section>
-
+          </Card>
         </div>
       </div>
-    </div>
-  );
-}
-
-// Dummy icon for CheckCircle since lucide-react might not export it directly as CheckCircle in all versions
-function CheckCircle(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
+    </PageEntrance>
   );
 }

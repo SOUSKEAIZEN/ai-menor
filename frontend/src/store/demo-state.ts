@@ -1,12 +1,21 @@
-import { create } from 'zustand';
+import { create } from "zustand";
+import {
+  mentorApi,
+  studentApi,
+  type StudentAchievementDto,
+  type StudentFeedbackResponse,
+  type StudentSemesterSummary,
+  type StudentAcademicResult,
+} from "@/lib/portal-api";
 
-export type TaskStatus = 'Pending' | 'In Progress' | 'Completed' | 'Overdue';
-export type Priority = 'High' | 'Medium' | 'Low';
+export type TaskStatus = "Pending" | "In Progress" | "Completed" | "Overdue";
+export type Priority = "High" | "Medium" | "Low";
 
 export interface Task {
   id: number;
   title: string;
   subjectId: string;
+  subjectNumericId?: number | null;
   subjectName: string;
   due: string;
   priority: Priority;
@@ -27,7 +36,7 @@ export interface Goal {
   description: string;
   progress: number;
   deadline: string;
-  status: 'Active' | 'Completed';
+  status: "Active" | "Completed";
   milestones: Milestone[];
   skill: string;
   relatedTasks: number[];
@@ -41,27 +50,31 @@ export interface StudySession {
   activity: string;
   duration: string;
   reason: string;
-  status: 'Scheduled' | 'Completed' | 'Missed';
-  date: 'Today' | 'This Week' | 'Upcoming';
+  status: "Scheduled" | "Completed" | "Missed";
+  date: "Today" | "This Week" | "Upcoming";
 }
 
 export interface Notification {
   id: number;
   title: string;
   message: string;
-  type: 'Alert' | 'Message' | 'Reminder';
+  type: "Alert" | "Message" | "Reminder";
   time: string;
   read: boolean;
 }
 
 export interface Subject {
   id: string;
+  numericId?: number;
   name: string;
   code: string;
   credits: number;
+  semesterNumber?: number;
   progress: number;
   attendance: number;
-  status: 'Strong' | 'Average' | 'Needs Attention';
+  totalMarks?: number;
+  gradeLetter?: string;
+  status: "Strong" | "Average" | "Needs Attention";
   topics: { name: string; progress: number }[];
 }
 
@@ -77,14 +90,15 @@ export interface Resource {
   saved: boolean;
 }
 
-
 export interface Mentee {
   id: string;
   name: string;
+  loginId?: string;
+  studentCode?: string;
   gpa: string;
   attendance: number;
-  trend: 'up' | 'down' | 'stable';
-  status: 'At Risk' | 'Needs Attention' | 'On Track' | 'Excelling';
+  trend: "up" | "down" | "stable";
+  status: "At Risk" | "Needs Attention" | "On Track" | "Excelling";
   aiBrief: string;
 }
 
@@ -92,21 +106,22 @@ export interface MentoringPriority {
   id: string;
   menteeId: string;
   menteeName: string;
-  type: 'Academic' | 'Attendance' | 'Wellbeing' | 'General';
+  type: "Academic" | "Attendance" | "Wellbeing" | "General";
   suggestion: string;
   evidence: string;
-  status: 'Pending' | 'Actioned' | 'Dismissed';
+  status: "Pending" | "Actioned" | "Dismissed";
 }
 
 export interface MentorMeeting {
   id: string;
+  studentId?: number;
   menteeName: string;
   date: string;
   time: string;
-  type: 'Online' | 'Physical' | 'Campus';
+  type: "Online" | "Physical" | "Campus";
   location: string;
   purpose: string;
-  status: 'Scheduled' | 'Completed';
+  status: "Scheduled" | "Completed" | "Requested" | "Cancelled";
 }
 
 export interface FollowUp {
@@ -114,7 +129,7 @@ export interface FollowUp {
   menteeName: string;
   task: string;
   dueDate: string;
-  status: 'Pending' | 'Completed' | 'Overdue';
+  status: "Pending" | "Completed" | "Overdue";
 }
 
 export interface InterventionOutcome {
@@ -123,10 +138,17 @@ export interface InterventionOutcome {
   intervention: string;
   date: string;
   outcome: string;
-  status: 'Positive' | 'Neutral' | 'Negative';
+  status: "Positive" | "Neutral" | "Negative";
 }
 
 interface DemoState {
+  loadingStudent: boolean;
+  loadingMentor: boolean;
+  hasHydratedStudent: boolean;
+  hasHydratedMentor: boolean;
+  studentError: string | null;
+  mentorError: string | null;
+
   mentees: Mentee[];
   mentoringPriorities: MentoringPriority[];
   mentorMeetings: MentorMeeting[];
@@ -135,12 +157,21 @@ interface DemoState {
 
   user: {
     name: string;
+    loginId: string;
     email: string;
+    studentCode: string;
+    course: string;
+    branch: string;
+    currentSemester: number;
     gpa: string;
     overallAttendance: number;
     subjectsPassed: number;
     goalsAchieved: number;
   };
+  semesters: StudentSemesterSummary[];
+  results: StudentAcademicResult[];
+  feedback: StudentFeedbackResponse | null;
+  achievements: StudentAchievementDto[];
   subjects: Subject[];
   tasks: Task[];
   goals: Goal[];
@@ -155,144 +186,459 @@ interface DemoState {
     availability: string;
     nextMeeting: string;
   };
-  
-  // Actions
+
+  hydrateStudentData: (force?: boolean) => Promise<void>;
+  hydrateMentorData: (force?: boolean) => Promise<void>;
+  resetSessionState: () => void;
+
   dismissPriority: (id: string) => void;
   actionPriority: (id: string, action: string) => void;
   completeFollowUp: (id: string) => void;
   completeTask: (taskId: number) => void;
   updateTaskProgress: (taskId: number, progress: number) => void;
+  createTask: (input: { title: string; subjectNumericId?: number | null; dueLabel: string }) => Promise<void>;
   toggleGoalMilestone: (goalId: number, milestoneId: number) => void;
+  createGoal: (input: { title: string; description: string; skill: string; deadline: string }) => Promise<void>;
   completeStudySession: (sessionId: number) => void;
+  createStudySession: (input: {
+    subjectNumericId?: number | null;
+    sessionTime: string;
+    duration: string;
+    activity: string;
+  }) => Promise<void>;
   markNotificationRead: (notificationId: number) => void;
   markAllNotificationsRead: () => void;
   toggleResourceSaved: (resourceId: number) => void;
-  requestMentorMeeting: (date: string, time: string, purpose: string) => void;
+  requestMentorMeeting: (date: string, time: string, purpose: string) => Promise<void>;
 }
 
-export const useDemoStore = create<DemoState>((set) => ({
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.max(1, Math.floor(diffMs / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
-  mentees: [
-    { id: 'm1', name: 'ABC 1', gpa: '3.8', attendance: 92, trend: 'stable', status: 'On Track', aiBrief: 'Consistent performer. Ready for advanced topic introduction.' },
-    { id: 'm2', name: 'ABC 2', gpa: '2.4', attendance: 65, trend: 'down', status: 'At Risk', aiBrief: 'Significant drop in OS & DBMS attendance. Missed last 2 assignments.' },
-    { id: 'm3', name: 'ABC 3', gpa: '3.1', attendance: 88, trend: 'up', status: 'Needs Attention', aiBrief: 'Improving in attendance, but struggling with Data Structures graphs.' },
-    { id: 'm4', name: 'ABC 4', gpa: '3.9', attendance: 98, trend: 'stable', status: 'Excelling', aiBrief: 'Exceeding expectations. Recommended for TA role next semester.' }
-  ],
-  mentoringPriorities: [
-    { id: 'p1', menteeId: 'm2', menteeName: 'ABC 2', type: 'Attendance', suggestion: 'Schedule a 1:1 review & Follow up on attendance', evidence: 'Attendance dropped below 70% threshold. Missed 4 consecutive OS lectures.', status: 'Pending' },
-    { id: 'p2', menteeId: 'm3', menteeName: 'ABC 3', type: 'Academic', suggestion: 'Consider tutoring support', evidence: 'Failed last Data Structures quiz on Graphs (45%).', status: 'Pending' },
-    { id: 'p3', menteeId: 'm4', menteeName: 'ABC 4', type: 'General', suggestion: 'Student has improved—continue current plan', evidence: 'Scored 98% on DBMS midterm.', status: 'Pending' },
-  ],
-  mentorMeetings: [
-    { id: 'mtg1', menteeName: 'ABC 3', date: 'Today', time: '2:30 PM', type: 'Online', location: 'Zoom Room A', purpose: 'Data Structures review', status: 'Scheduled' },
-    { id: 'mtg2', menteeName: 'ABC 2', date: 'Tomorrow', time: '10:00 AM', type: 'Campus', location: 'Mentoring Office 3B', purpose: 'Attendance Intervention', status: 'Scheduled' },
-    { id: 'mtg3', menteeName: 'ABC 1', date: 'Tomorrow', time: '2:00 PM', type: 'Online', location: 'Google Meet', purpose: 'Career Planning', status: 'Scheduled' }
-  ],
-  mentorFollowUps: [
-    { id: 'f1', menteeName: 'ABC 2', task: 'Send academic warning email', dueDate: 'Yesterday', status: 'Overdue' },
-    { id: 'f2', menteeName: 'ABC 3', task: 'Check if tutoring was attended', dueDate: 'Today, 5:00 PM', status: 'Pending' },
-  ],
-  interventionOutcomes: [
-    { id: 'o1', menteeName: 'ABC 5', intervention: 'Assigned Peer Tutor for OS', date: 'Last Week', outcome: 'Passed OS Midterm (+15% improvement)', status: 'Positive' },
-    { id: 'o2', menteeName: 'ABC 6', intervention: 'Time Management Workshop', date: '2 Weeks Ago', outcome: 'No change in missed assignments yet', status: 'Neutral' },
-  ],
+export const useDemoStore = create<DemoState>((set, get) => ({
+  loadingStudent: false,
+  loadingMentor: false,
+  hasHydratedStudent: false,
+  hasHydratedMentor: false,
+  studentError: null,
+  mentorError: null,
+
+  mentees: [],
+  mentoringPriorities: [],
+  mentorMeetings: [],
+  mentorFollowUps: [],
+  interventionOutcomes: [],
 
   user: {
-    name: 'ABC 1',
-    email: 'abc@university.edu',
-    gpa: '3.8',
-    overallAttendance: 92,
-    subjectsPassed: 14,
-    goalsAchieved: 5,
+    name: "Student",
+    loginId: "",
+    email: "",
+    studentCode: "",
+    course: "B.Tech",
+    branch: "Computer Science & Engineering",
+    currentSemester: 6,
+    gpa: "0.00",
+    overallAttendance: 0,
+    subjectsPassed: 0,
+    goalsAchieved: 0,
   },
+  semesters: [],
+  results: [],
+  feedback: null,
+  achievements: [],
   mentor: {
-    name: 'ESHA KHANNA',
-    role: 'Senior Academic Advisor',
-    department: 'Computer Science',
-    expertise: ['System Design', 'Career Planning', 'Backend Development'],
-    availability: 'Mon, Wed, Fri (2PM - 5PM)',
-    nextMeeting: 'Tomorrow, 2:00 PM',
+    name: "Sanskar Verma",
+    role: "Senior Academic Mentor",
+    department: "Computer Science & Engineering",
+    expertise: ["System Design", "Distributed Systems", "Career Advising"],
+    availability: "Mon, Wed, Fri (2:00 PM - 5:00 PM)",
+    nextMeeting: "Tomorrow, 2:00 PM",
   },
-  subjects: [
-    { id: 'cs301', name: 'DBMS', code: 'CS301', credits: 4, progress: 85, attendance: 90, status: 'Strong', topics: [{name: 'Normalization', progress: 100}, {name: 'Transactions', progress: 60}] },
-    { id: 'cs302', name: 'Operating Systems', code: 'CS302', credits: 4, progress: 65, attendance: 85, status: 'Needs Attention', topics: [{name: 'Deadlocks', progress: 40}, {name: 'Memory Management', progress: 75}] },
-    { id: 'cs303', name: 'Computer Networks', code: 'CS303', credits: 3, progress: 90, attendance: 95, status: 'Strong', topics: [{name: 'TCP/IP', progress: 95}, {name: 'Routing', progress: 80}] },
-    { id: 'cs304', name: 'Data Structures', code: 'CS304', credits: 4, progress: 75, attendance: 88, status: 'Average', topics: [{name: 'Trees', progress: 80}, {name: 'Graphs', progress: 60}] },
-  ],
-  tasks: [
-    { id: 1, title: 'Complete DBMS Assignment 4', subjectId: 'cs301', subjectName: 'DBMS', due: 'Today, 11:59 PM', priority: 'High', status: 'Pending', progress: 20, effort: '2 hours' },
-    { id: 2, title: 'Read OS Chapter 5', subjectId: 'cs302', subjectName: 'Operating Systems', due: 'Tomorrow, 9:00 AM', priority: 'Medium', status: 'In Progress', progress: 50, effort: '1.5 hours' },
-    { id: 3, title: 'Network Topology Quiz', subjectId: 'cs303', subjectName: 'Computer Networks', due: 'Oct 20, 10:00 AM', priority: 'High', status: 'Pending', progress: 0, effort: '45 mins' },
-    { id: 4, title: 'Implement B-Tree', subjectId: 'cs304', subjectName: 'Data Structures', due: 'Oct 22, 11:59 PM', priority: 'Medium', status: 'Completed', progress: 100, effort: '3 hours' },
-    { id: 5, title: 'OS Process Sync Lab', subjectId: 'cs302', subjectName: 'Operating Systems', due: 'Yesterday', priority: 'High', status: 'Overdue', progress: 80, effort: '1 hour' },
-  ],
-  goals: [
-    { id: 1, title: 'Master OS Memory Management', description: 'Understand paging and segmentation thoroughly.', progress: 40, deadline: 'End of month', status: 'Active', skill: 'Systems Programming', relatedTasks: [2, 5], milestones: [
-      { id: 1, title: 'Read textbook chapters 8 & 9', completed: true },
-      { id: 2, title: 'Complete virtual memory lab', completed: false },
-      { id: 3, title: 'Pass practice quiz', completed: false }
-    ]},
-    { id: 2, title: 'Achieve 95% in DBMS', description: 'Maintain top grades for database course.', progress: 85, deadline: 'End of semester', status: 'Active', skill: 'Database Design', relatedTasks: [1], milestones: [
-      { id: 1, title: 'Score A in Midterm', completed: true },
-      { id: 2, title: 'Complete all assignments', completed: false }
-    ]},
-  ],
-  studySessions: [
-    { id: 1, time: '2:00 PM - 4:00 PM', subjectId: 'cs302', subjectName: 'Operating Systems', activity: 'Review Deadlocks', duration: '2 hours', reason: 'Scheduled because this subject currently needs more attention.', status: 'Scheduled', date: 'Today' },
-    { id: 2, time: '5:00 PM - 6:00 PM', subjectId: 'cs301', subjectName: 'DBMS', activity: 'Assignment 4', duration: '1 hour', reason: 'Deadline approaching.', status: 'Scheduled', date: 'Today' },
-    { id: 3, time: '10:00 AM - 11:30 AM', subjectId: 'cs304', subjectName: 'Data Structures', activity: 'Graph Algorithms', duration: '1.5 hours', reason: 'Weekly review.', status: 'Scheduled', date: 'This Week' },
-  ],
-  resources: [
-    { id: 1, title: 'Advanced SQL Queries', subjectId: 'cs301', subjectName: 'DBMS', type: 'Video', difficulty: 'Intermediate', duration: '45 mins', why: 'Recommended because you need more practice with complex joins.', saved: false },
-    { id: 2, title: 'OS Deadlock Avoidance', subjectId: 'cs302', subjectName: 'Operating Systems', type: 'Article', difficulty: 'Advanced', duration: '20 mins', why: 'Recommended to address your current weak topic.', saved: true },
-    { id: 3, title: 'Graph Traversal Simulator', subjectId: 'cs304', subjectName: 'Data Structures', type: 'Interactive', difficulty: 'Beginner', duration: '30 mins', why: 'Visual learning aids for Trees and Graphs.', saved: false },
-  ],
-  notifications: [
-    { id: 1, title: 'Assignment Due Soon', message: 'DBMS Assignment 4 is due today at 11:59 PM.', type: 'Alert', time: '2 hours ago', read: false },
-    { id: 2, title: 'Meeting Reminder', message: 'Meeting with ESHA KHANNA tomorrow at 2:00 PM.', type: 'Reminder', time: '5 hours ago', read: false },
-    { id: 3, title: 'AI Recommendation', message: 'Based on your recent quiz, reviewing OS Deadlocks is recommended.', type: 'Message', time: '1 day ago', read: true },
-  ],
+  subjects: [],
+  tasks: [],
+  goals: [],
+  studySessions: [],
+  resources: [],
+  notifications: [],
 
-  
-  dismissPriority: (id) => set((state) => ({
-    mentoringPriorities: state.mentoringPriorities.map(p => p.id === id ? { ...p, status: 'Dismissed' } : p)
-  })),
-  actionPriority: (id, action) => set((state) => ({
-    mentoringPriorities: state.mentoringPriorities.map(p => p.id === id ? { ...p, status: 'Actioned' } : p),
-    mentorFollowUps: [{ id: Date.now().toString(), menteeName: state.mentoringPriorities.find(p => p.id === id)?.menteeName || 'Student', task: `Follow up on: ${action}`, dueDate: 'Tomorrow', status: 'Pending' }, ...state.mentorFollowUps]
-  })),
-  completeFollowUp: (id) => set((state) => ({
-    mentorFollowUps: state.mentorFollowUps.map(f => f.id === id ? { ...f, status: 'Completed' } : f)
-  })),
+  hydrateStudentData: async (force = false) => {
+    const state = get();
+    if (state.loadingStudent || (state.hasHydratedStudent && !force)) return;
+    set({ loadingStudent: true, studentError: null });
+    try {
+      const [overview, semestersData, feedbackData, resourcesData, achievementsData] =
+        await Promise.all([
+          studentApi.getOverview(),
+          studentApi.getSemesters(),
+          studentApi.getFeedback(),
+          studentApi.getResources(),
+          studentApi.getAchievements(),
+        ]);
 
-  completeTask: (taskId) => set((state) => ({
-    tasks: state.tasks.map(t => t.id === taskId ? { ...t, status: 'Completed', progress: 100 } : t)
-  })),
-  updateTaskProgress: (taskId, progress) => set((state) => ({
-    tasks: state.tasks.map(t => t.id === taskId ? { ...t, progress, status: progress === 100 ? 'Completed' : 'In Progress' } : t)
-  })),
-  toggleGoalMilestone: (goalId, milestoneId) => set((state) => {
-    const goals = state.goals.map(g => {
-      if (g.id !== goalId) return g;
-      const milestones = g.milestones.map(m => m.id === milestoneId ? { ...m, completed: !m.completed } : m);
-      const progress = Math.round((milestones.filter(m => m.completed).length / milestones.length) * 100);
-      return { ...g, milestones, progress };
+      set({
+        loadingStudent: false,
+        hasHydratedStudent: true,
+        user: {
+          name: overview.user.name,
+          loginId: overview.user.loginId,
+          email: overview.user.email,
+          studentCode: overview.user.studentCode,
+          course: overview.user.course,
+          branch: overview.user.branch,
+          currentSemester: overview.user.currentSemester,
+          gpa: overview.user.gpa,
+          overallAttendance: overview.user.overallAttendance,
+          subjectsPassed: overview.user.subjectsPassed,
+          goalsAchieved: overview.user.goalsAchieved,
+        },
+        mentor: overview.mentor,
+        subjects: overview.subjects.map((s) => ({
+          id: s.code.toLowerCase(),
+          numericId: s.id,
+          name: s.name,
+          code: s.code,
+          credits: s.credits,
+          semesterNumber: s.semesterNumber,
+          progress: s.progress,
+          attendance: s.attendance,
+          totalMarks: s.totalMarks,
+          gradeLetter: s.gradeLetter,
+          status: s.status,
+          topics: [
+            { name: `${s.name} Foundations`, progress: Math.min(100, s.progress + 8) },
+            { name: `${s.name} Applied Labs`, progress: Math.max(25, s.progress - 6) },
+          ],
+        })),
+        tasks: overview.tasks.map((t) => ({
+          id: t.id,
+          title: t.title,
+          subjectId: t.subjectCode.toLowerCase(),
+          subjectNumericId: t.subjectId,
+          subjectName: t.subjectName,
+          due: t.due,
+          priority: t.priority,
+          status: t.status,
+          progress: t.progress,
+          effort: t.effort,
+        })),
+        goals: overview.goals.map((g) => ({
+          ...g,
+          relatedTasks: [],
+        })),
+        studySessions: overview.studySessions.map((s) => ({
+          id: s.id,
+          time: s.time,
+          subjectId: s.subjectCode.toLowerCase(),
+          subjectName: s.subjectName,
+          activity: s.activity,
+          duration: s.duration,
+          reason: s.reason,
+          status: s.status,
+          date: s.date,
+        })),
+        notifications: overview.notifications.map((n) => ({
+          id: n.id,
+          title: n.title,
+          message: n.message,
+          type: n.type,
+          time: formatRelativeTime(n.created_at),
+          read: n.is_read,
+        })),
+        resources: resourcesData.resources.map((r) => ({
+          id: r.id,
+          title: r.title,
+          subjectId: r.subjectCode.toLowerCase(),
+          subjectName: r.subjectName,
+          type: r.type,
+          difficulty: r.difficulty,
+          duration: r.duration,
+          why: r.why,
+          saved: r.saved,
+        })),
+        semesters: semestersData.semesters,
+        results: semestersData.results,
+        feedback: feedbackData,
+        achievements: achievementsData.achievements,
+      });
+    } catch (err) {
+      set({
+        loadingStudent: false,
+        studentError: err instanceof Error ? err.message : "Failed to load student data",
+      });
+    }
+  },
+
+  hydrateMentorData: async (force = false) => {
+    const state = get();
+    if (state.loadingMentor || (state.hasHydratedMentor && !force)) return;
+    set({ loadingMentor: true, mentorError: null });
+    try {
+      const data = await mentorApi.getOverview();
+      const pendingPriorities: MentoringPriority[] = data.interventions
+        .filter((i) => i.status === "Pending")
+        .map((i) => ({
+          id: String(i.id),
+          menteeId: String(i.studentId),
+          menteeName: i.menteeName,
+          type:
+            i.type === "Academic" || i.type === "Attendance" || i.type === "Wellbeing"
+              ? i.type
+              : "General",
+          suggestion: i.title,
+          evidence: i.evidence || i.actionTaken || "Flagged by academic telemetry.",
+          status: "Pending",
+        }));
+
+      const followUps: FollowUp[] = data.interventions
+        .filter((i) => i.followUpTask && (i.status === "Active" || i.status === "Pending"))
+        .map((i) => ({
+          id: String(i.id),
+          menteeName: i.menteeName,
+          task: i.followUpTask,
+          dueDate: i.followUpDue || "Tomorrow",
+          status: i.followUpDue === "Yesterday" ? "Overdue" : "Pending",
+        }));
+
+      const outcomes: InterventionOutcome[] = data.interventions
+        .filter((i) => i.outcomeStatus)
+        .map((i) => ({
+          id: String(i.id),
+          menteeName: i.menteeName,
+          intervention: i.title,
+          date: formatRelativeTime(i.createdAt),
+          outcome: i.outcomeSummary || i.actionTaken || "Outcome recorded",
+          status: i.outcomeStatus || "Neutral",
+        }));
+
+      set({
+        loadingMentor: false,
+        hasHydratedMentor: true,
+        mentor: {
+          name: data.mentor?.name || "Sanskar Verma",
+          role: data.mentor?.role || "Senior Academic Mentor",
+          department: data.mentor?.department || "Computer Science & Engineering",
+          expertise: data.mentor?.expertise || [],
+          availability: data.mentor?.availability || "Mon, Wed, Fri",
+          nextMeeting: data.meetings[0]
+            ? `${data.meetings[0].date}, ${data.meetings[0].time}`
+            : "Today, 2:30 PM",
+        },
+        mentees: data.mentees.map((m) => ({
+          id: String(m.id),
+          name: m.name,
+          loginId: m.loginId,
+          studentCode: m.studentCode,
+          gpa: m.gpa,
+          attendance: m.attendance,
+          trend: m.trend,
+          status:
+            m.status === "At Risk" ||
+            m.status === "Needs Attention" ||
+            m.status === "Excelling"
+              ? m.status
+              : "On Track",
+          aiBrief: m.aiBrief,
+        })),
+        mentoringPriorities: pendingPriorities,
+        mentorFollowUps: followUps,
+        interventionOutcomes: outcomes,
+        mentorMeetings: data.meetings.map((m) => ({
+          id: String(m.id),
+          studentId: m.studentId,
+          menteeName: m.menteeName,
+          date: m.date,
+          time: m.time,
+          type:
+            m.type === "Campus" || m.type === "Physical" ? m.type : "Online",
+          location: m.location,
+          purpose: m.purpose,
+          status:
+            m.status === "Completed" || m.status === "Requested" || m.status === "Cancelled"
+              ? m.status
+              : "Scheduled",
+        })),
+      });
+    } catch (err) {
+      set({
+        loadingMentor: false,
+        mentorError: err instanceof Error ? err.message : "Failed to load mentor data",
+      });
+    }
+  },
+
+  dismissPriority: (id) => {
+    set((state) => ({
+      mentoringPriorities: state.mentoringPriorities.map((p) =>
+        p.id === id ? { ...p, status: "Dismissed" } : p
+      ),
+    }));
+    void mentorApi.updateIntervention(Number(id), { status: "Dismissed" });
+  },
+
+  actionPriority: (id, action) => {
+    set((state) => ({
+      mentoringPriorities: state.mentoringPriorities.map((p) =>
+        p.id === id ? { ...p, status: "Actioned" } : p
+      ),
+      mentorFollowUps: [
+        {
+          id,
+          menteeName:
+            state.mentoringPriorities.find((p) => p.id === id)?.menteeName || "Student",
+          task: `Follow up on: ${action}`,
+          dueDate: "Tomorrow",
+          status: "Pending",
+        },
+        ...state.mentorFollowUps,
+      ],
+    }));
+    void mentorApi.updateIntervention(Number(id), {
+      status: "Active",
+      actionTaken: action,
     });
-    return { goals };
-  }),
-  completeStudySession: (sessionId) => set((state) => ({
-    studySessions: state.studySessions.map(s => s.id === sessionId ? { ...s, status: 'Completed' } : s)
-  })),
-  markNotificationRead: (notificationId) => set((state) => ({
-    notifications: state.notifications.map(n => n.id === notificationId ? { ...n, read: true } : n)
-  })),
-  markAllNotificationsRead: () => set((state) => ({
-    notifications: state.notifications.map(n => ({ ...n, read: true }))
-  })),
-  toggleResourceSaved: (resourceId) => set((state) => ({
-    resources: state.resources.map(r => r.id === resourceId ? { ...r, saved: !r.saved } : r)
-  })),
-  requestMentorMeeting: (date, time, purpose) => set((state) => ({
-    notifications: [{ id: Date.now(), title: 'Meeting Requested', message: `Requested meeting on ${date} at ${time} for ${purpose}.`, type: 'Message', time: 'Just now', read: false }, ...state.notifications]
-  })),
+  },
+
+  completeFollowUp: (id) => {
+    set((state) => ({
+      mentorFollowUps: state.mentorFollowUps.map((f) =>
+        f.id === id ? { ...f, status: "Completed" } : f
+      ),
+    }));
+    void mentorApi.updateIntervention(Number(id), {
+      status: "Completed",
+      outcomeStatus: "Positive",
+      outcomeSummary: "Follow-up completed by mentor",
+    });
+  },
+
+  completeTask: (taskId) => {
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, status: "Completed", progress: 100 } : t
+      ),
+    }));
+    void studentApi.updateTask(taskId, { status: "Completed", progress: 100 });
+  },
+
+  updateTaskProgress: (taskId, progress) => {
+    const status: TaskStatus = progress === 100 ? "Completed" : "In Progress";
+    set((state) => ({
+      tasks: state.tasks.map((t) =>
+        t.id === taskId ? { ...t, progress, status } : t
+      ),
+    }));
+    void studentApi.updateTask(taskId, { status, progress });
+  },
+
+  createTask: async (input) => {
+    await studentApi.createTask({
+      title: input.title,
+      subjectId: input.subjectNumericId ?? null,
+      dueLabel: input.dueLabel,
+    });
+    await get().hydrateStudentData(true);
+  },
+
+  toggleGoalMilestone: (goalId, milestoneId) => {
+    set((state) => {
+      const goals = state.goals.map((g) => {
+        if (g.id !== goalId) return g;
+        const milestones = g.milestones.map((m) =>
+          m.id === milestoneId ? { ...m, completed: !m.completed } : m
+        );
+        const progress = Math.round(
+          (milestones.filter((m) => m.completed).length / milestones.length) * 100
+        );
+        return {
+          ...g,
+          milestones,
+          progress,
+          status: (progress === 100 ? "Completed" : "Active") as "Active" | "Completed",
+        };
+      });
+      return { goals };
+    });
+    void studentApi.toggleMilestone(goalId, milestoneId);
+  },
+
+  createGoal: async (input) => {
+    await studentApi.createGoal(input);
+    await get().hydrateStudentData(true);
+  },
+
+  completeStudySession: (sessionId) => {
+    set((state) => ({
+      studySessions: state.studySessions.map((s) =>
+        s.id === sessionId ? { ...s, status: "Completed" } : s
+      ),
+    }));
+    void studentApi.completeStudySession(sessionId);
+  },
+
+  createStudySession: async (input) => {
+    await studentApi.createStudySession({
+      subjectId: input.subjectNumericId ?? null,
+      sessionTime: input.sessionTime,
+      duration: input.duration,
+      activity: input.activity,
+    });
+    await get().hydrateStudentData(true);
+  },
+
+  markNotificationRead: (notificationId) => {
+    set((state) => ({
+      notifications: state.notifications.map((n) =>
+        n.id === notificationId ? { ...n, read: true } : n
+      ),
+    }));
+    void studentApi.markNotificationRead(notificationId);
+  },
+
+  markAllNotificationsRead: () => {
+    set((state) => ({
+      notifications: state.notifications.map((n) => ({ ...n, read: true })),
+    }));
+    void studentApi.markAllNotificationsRead();
+  },
+
+  toggleResourceSaved: (resourceId) => {
+    set((state) => ({
+      resources: state.resources.map((r) =>
+        r.id === resourceId ? { ...r, saved: !r.saved } : r
+      ),
+    }));
+    void studentApi.toggleResourceBookmark(resourceId);
+  },
+
+  requestMentorMeeting: async (date, time, purpose) => {
+    await studentApi.requestMeeting({ date, time, purpose });
+    await get().hydrateStudentData(true);
+  },
+
+  resetSessionState: () => {
+    set({
+      hasHydratedStudent: false,
+      hasHydratedMentor: false,
+      loadingStudent: false,
+      loadingMentor: false,
+      studentError: null,
+      mentorError: null,
+      subjects: [],
+      tasks: [],
+      goals: [],
+      studySessions: [],
+      notifications: [],
+      mentees: [],
+      mentoringPriorities: [],
+      mentorMeetings: [],
+      mentorFollowUps: [],
+      interventionOutcomes: [],
+    });
+  },
 }));

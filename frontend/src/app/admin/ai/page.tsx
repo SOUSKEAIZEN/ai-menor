@@ -1,71 +1,133 @@
-import React from 'react';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { Bot, Zap, Shield, Database } from 'lucide-react';
+"use client";
 
-export default function AIPage() {
+import React, { useEffect, useState } from "react";
+import { Bot, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
+import { adminApi } from "@/lib/portal-api";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { PageEntrance } from "@/components/ui/MotionPrimitives";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+type OverviewData = Awaited<ReturnType<typeof adminApi.getOverview>>;
+
+export default function AdminAiGovernancePage() {
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const loadGovernance = () => {
+    setLoading(true);
+    setError(null);
+    setRefreshTick((n) => n + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    adminApi
+      .getOverview()
+      .then((ov) => {
+        if (!active) return;
+        setError(null);
+        setOverview(ov);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load AI telemetry");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="AI Management" description="Configure and monitor AI models, prompts, and safety" />
+    <PageEntrance className="space-y-6 pb-8">
+      <PageHeader
+        eyebrow="Early Warning & Recommendations"
+        title="AI Telemetry & Guardrails"
+        description="Cohort risk classification signals derived from attendance thresholds, SGPA trends, and active mentor interventions."
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
-            <Bot className="w-5 h-5 text-blue-500" />
-            <span className="text-sm text-[var(--muted)]">Active Model</span>
-            <span className="font-bold text-lg">GPT-4 Turbo</span>
-            <Badge variant="success" className="w-fit">Operational</Badge>
-          </CardContent>
+      {loading ? (
+        <Skeleton className="h-64" />
+      ) : error || !overview ? (
+        <Card className="p-6 border-[#EAC2CE] bg-[#FAEDF0]/70">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-[#481629]">{error ?? "Unable to load AI metrics"}</p>
+            <Button size="sm" onClick={() => void loadGovernance()}>
+              Retry
+            </Button>
+          </div>
         </Card>
-        <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
-            <Zap className="w-5 h-5 text-yellow-500" />
-            <span className="text-sm text-[var(--muted)]">Tokens Used (24h)</span>
-            <span className="font-bold text-lg">1.2M</span>
-            <span className="text-xs text-[var(--muted)]">~$12.40 estimated</span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
-            <Shield className="w-5 h-5 text-green-500" />
-            <span className="text-sm text-[var(--muted)]">Safety Filters</span>
-            <span className="font-bold text-lg">Strict Mode</span>
-            <span className="text-xs text-[var(--muted)]">0 blocks today</span>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6 flex flex-col gap-2">
-            <Database className="w-5 h-5 text-purple-500" />
-            <span className="text-sm text-[var(--muted)]">Vector Store</span>
-            <span className="font-bold text-lg">Connected</span>
-            <span className="text-xs text-[var(--muted)]">8,391 embeddings</span>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-         <Card>
-          <CardHeader><CardTitle>Prompt Versions</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="p-4 border border-[var(--border)] rounded-md">
-                <div className="flex justify-between mb-2">
-                  <span className="font-medium">System_Tutor_v3.2</span>
-                  <Badge variant="success">Active</Badge>
-                </div>
-                <p className="text-sm text-[var(--muted)] truncate">You are an academic mentor. Your goal is to guide...</p>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card variant="ai">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bot className="w-5 h-5 text-[#168F91]" />
+                <CardTitle>Cohort Early-Warning Engine</CardTitle>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Evaluation Metrics</CardTitle></CardHeader>
-          <CardContent className="h-48 flex items-center justify-center border border-dashed border-[var(--border)] rounded-md text-[var(--muted)]">
-            Evaluation Chart Placeholder
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+              <Badge variant="ai">
+                <Sparkles className="w-3 h-3" /> Active Rules
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="p-3.5 rounded-[14px] bg-white/85 border border-[#EADFE2] flex items-center justify-between">
+                <span className="text-[#30252A]">Students Flagged for Review</span>
+                <span className="font-bold text-[#641E35] tabular-nums">
+                  {overview.metrics.atRiskCount}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-[14px] bg-white/85 border border-[#EADFE2] flex items-center justify-between">
+                <span className="text-[#30252A]">Active Mentoring Interventions</span>
+                <span className="font-bold text-[#168F91] tabular-nums">
+                  {overview.metrics.activeInterventions}
+                </span>
+              </div>
+              <div className="p-3.5 rounded-[14px] bg-white/85 border border-[#EADFE2] flex items-center justify-between">
+                <span className="text-[#30252A]">Attendance Guardrail Threshold</span>
+                <span className="font-bold text-[#481629]">85.0% Minimum</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#641E35]" />
+                <CardTitle>Intervention Outcome Distribution</CardTitle>
+              </div>
+              <Badge variant="secondary">Verified Logs</Badge>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {overview.interventionOutcomes.length === 0 ? (
+                <p className="text-sm text-[#786A70]">No completed intervention outcomes yet.</p>
+              ) : (
+                overview.interventionOutcomes.map((item) => (
+                  <div
+                    key={item.status}
+                    className="p-3.5 rounded-[14px] border border-[#EADFE2] bg-[#FBF8F7] flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#168F91]" />
+                      <span className="text-sm font-semibold text-[#30252A]">{item.status}</span>
+                    </div>
+                    <Badge variant={item.status === "Positive" ? "success" : "secondary"}>
+                      {item.count} Cases
+                    </Badge>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </PageEntrance>
   );
 }

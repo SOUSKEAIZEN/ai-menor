@@ -9,15 +9,15 @@ function Badge({ className, variant = "default", ...props }: BadgeProps) {
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold transition-[transform,box-shadow,background-color,border-color,color,opacity] uppercase tracking-wider shadow-sm",
+        "inline-flex items-center gap-1.5 rounded-[10px] border px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors",
         {
-          "border-[var(--border-highlight)] bg-gradient-to-b from-[var(--main-light)] to-[var(--main)] text-white shadow-md": variant === "default",
-          "border-[var(--border)] bg-[var(--glass-fill)] backdrop-blur-md text-[var(--contrast)]": variant === "secondary",
-          "border-[var(--border)] text-[var(--contrast)] backdrop-blur-sm": variant === "outline",
-          "border-[var(--main)]/30 bg-gradient-to-br from-[var(--blend)] to-[var(--background)] text-[var(--main)] shadow-[0_2px_10px_rgba(79,70,229,0.15)]": variant === "ai",
-          "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 backdrop-blur-md": variant === "success",
-          "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400 backdrop-blur-md": variant === "warning",
-          "border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 backdrop-blur-md": variant === "danger",
+          "border-[#481629]/20 bg-[#641E35] text-white": variant === "default",
+          "border-[#EAC2CE] bg-[#FAEDF0] text-[#641E35]": variant === "secondary",
+          "border-[#EADFE2] bg-white/80 text-[#30252A]": variant === "outline",
+          "border-[#35B6B0]/35 bg-[#DDF3F0] text-[#168F91]": variant === "ai",
+          "border-[#35B6B0]/40 bg-[#DDF3F0] text-[#168F91]": variant === "success",
+          "border-[#EAC2CE] bg-[#F4DCE2] text-[#7B2945]": variant === "warning",
+          "border-[#641E35]/30 bg-[#F4DCE2] text-[#481629]": variant === "danger",
         },
         className
       )}

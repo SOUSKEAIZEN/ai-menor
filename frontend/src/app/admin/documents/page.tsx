@@ -1,61 +1,152 @@
-import React from 'react';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
-import { Upload, FileText, Search } from 'lucide-react';
-import { Input } from '@/components/ui/Input';
+"use client";
 
-export default function DocumentsPage() {
+import React, { useEffect, useState } from "react";
+import { BookOpen, FileText, Megaphone } from "lucide-react";
+import { adminApi } from "@/lib/portal-api";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { PageEntrance } from "@/components/ui/MotionPrimitives";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+type AnnouncementRow = Awaited<ReturnType<typeof adminApi.getAnnouncements>>["announcements"][number];
+type AcademicData = Awaited<ReturnType<typeof adminApi.getAcademic>>;
+
+export default function AdminDocumentsPage() {
+  const [announcements, setAnnouncements] = useState<AnnouncementRow[]>([]);
+  const [academic, setAcademic] = useState<AcademicData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const loadData = () => {
+    setLoading(true);
+    setError(null);
+    setRefreshTick((n) => n + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([adminApi.getAnnouncements(), adminApi.getAcademic()])
+      .then(([annRes, acadRes]) => {
+        if (!active) return;
+        setError(null);
+        setAnnouncements(annRes.announcements);
+        setAcademic(acadRes);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load institutional records");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <PageHeader title="Knowledge Base" description="Manage RAG documents and learning materials" />
-        <Button><Upload className="w-4 h-4 mr-2" /> Upload Document</Button>
-      </div>
+    <PageEntrance className="space-y-6 pb-8">
+      <PageHeader
+        eyebrow="Publications & Syllabi"
+        title="Announcements & Curriculum Docs"
+        description="Published university notices and official 6-semester syllabus registers tracked in PostgreSQL."
+      />
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="p-4 border-b border-[var(--border)] flex gap-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--muted)]" />
-              <Input placeholder="Search documents..." className="pl-9" />
-            </div>
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-44" />
+          <Skeleton className="h-64" />
+        </div>
+      ) : error ? (
+        <Card className="p-6 border-[#EAC2CE] bg-[#FAEDF0]/70">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-[#481629]">{error}</p>
+            <Button size="sm" onClick={() => void loadData()}>
+              Retry
+            </Button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-[var(--fade)] text-[var(--muted)] uppercase">
-                <tr>
-                  <th className="px-6 py-3">Document</th>
-                  <th className="px-6 py-3">Subject</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Uploaded</th>
-                  <th className="px-6 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[1,2,3,4].map(i => (
-                  <tr key={i} className="border-b border-[var(--border)] hover:bg-[var(--fade)]/50">
-                    <td className="px-6 py-4 flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-blue-500" />
-                      <div>
-                        <div className="font-medium">Syllabus_CS101_F24.pdf</div>
-                        <div className="text-[var(--muted)] text-xs">2.4 MB</div>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-[#641E35]" />
+                <CardTitle>Published Notices</CardTitle>
+              </div>
+              <Badge variant="secondary">{announcements.length} Notices</Badge>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {announcements.length === 0 ? (
+                <p className="text-sm text-[#786A70]">No announcements found.</p>
+              ) : (
+                announcements.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-[14px] border border-[#EADFE2] bg-[#FBF8F7] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#481629]">{item.title}</p>
+                      <Badge variant={item.priority === "High" ? "danger" : "ai"}>
+                        {item.priority}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-[#786A70] leading-relaxed">{item.content}</p>
+                    <p className="text-[11px] text-[#786A70]">
+                      Audience: {item.audience} &bull;{" "}
+                      {new Date(item.published_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#168F91]" />
+                <CardTitle>Semester Curriculum Index</CardTitle>
+              </div>
+              <Badge variant="outline">
+                {academic?.program.totalSubjects ?? 0} Subjects
+              </Badge>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(academic?.semesters ?? []).map((sem) => {
+                const count =
+                  academic?.subjects.filter((s) => s.semester_number === sem.semester_number)
+                    .length ?? 0;
+                return (
+                  <div
+                    key={sem.id}
+                    className="p-3.5 rounded-[14px] border border-[#EADFE2] bg-white/85 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-[10px] bg-[#FAEDF0] text-[#641E35] flex items-center justify-center">
+                        <BookOpen className="w-4 h-4" />
                       </div>
-                    </td>
-                    <td className="px-6 py-4">CS101</td>
-                    <td className="px-6 py-4"><Badge variant={i === 2 ? 'warning' : 'success'}>{i === 2 ? 'Processing' : 'Ready'}</Badge></td>
-                    <td className="px-6 py-4 text-[var(--muted)]">2 days ago</td>
-                    <td className="px-6 py-4">
-                      <Button variant="outline" size="sm">Manage</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+                      <div>
+                        <p className="text-sm font-semibold text-[#30252A]">{sem.name}</p>
+                        <p className="text-xs text-[#786A70]">
+                          {sem.academic_term} &bull; {count} Core Courses
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant={sem.is_current ? "ai" : "secondary"}>
+                      {sem.is_current ? "Active Term" : "Completed"}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </PageEntrance>
   );
 }

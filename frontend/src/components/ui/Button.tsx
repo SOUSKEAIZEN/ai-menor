@@ -3,7 +3,7 @@ import { Slot } from "@radix-ui/react-slot"
 import { cn } from "@/lib/utils"
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger" | "link" | "ai"
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger" | "link" | "ai" | "accent"
   size?: "default" | "sm" | "lg" | "icon"
   asChild?: boolean
 }
@@ -15,19 +15,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         ref={ref}
         className={cn(
-          "inline-flex items-center justify-center rounded-xl text-sm font-semibold transition-[transform,box-shadow,background-color,border-color,color,opacity] duration-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--main-light)] disabled:pointer-events-none disabled:opacity-50 tracking-tight",
+          "inline-flex items-center justify-center gap-2 rounded-[14px] text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#641E35]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FBF8F7] disabled:pointer-events-none disabled:opacity-50 tracking-tight cursor-pointer whitespace-nowrap max-w-full",
           {
-            "bg-gradient-to-b from-[var(--main)] to-[#4338CA] text-white shadow-md hover:shadow-xl hover:-translate-y-[1px] btn-premium border border-[var(--border-highlight)]": variant === "primary",
-            "bg-[var(--glass-fill)] backdrop-blur-md text-[var(--contrast)] border border-[var(--border)] hover:border-[var(--main)]/30 hover:bg-[var(--surface)] hover:shadow-md btn-premium": variant === "secondary",
-            "border border-[var(--border)] text-[var(--contrast)] hover:bg-[var(--glass-fill)] backdrop-blur-sm hover:shadow-md btn-premium hover:border-[var(--main)]/30": variant === "outline",
-            "hover:bg-[var(--glass-fill)] text-[var(--contrast)]": variant === "ghost",
-            "bg-gradient-to-b from-red-500 to-red-600 text-white shadow-md hover:shadow-xl hover:-translate-y-[1px] btn-premium border border-[var(--border-highlight)]": variant === "danger",
-            "text-[var(--main)] underline-offset-4 hover:underline": variant === "link",
-            "bg-gradient-to-b from-[var(--blend)] to-[var(--background)] text-[var(--main)] hover:shadow-lg border border-[var(--main)]/20 btn-premium hover:-translate-y-[1px]": variant === "ai",
-            "h-10 px-5 py-2": size === "default",
-            "h-9 rounded-lg px-4 text-xs": size === "sm",
-            "h-12 rounded-2xl px-8 text-base": size === "lg",
-            "h-10 w-10": size === "icon",
+            "bg-gradient-to-b from-[#641E35] to-[#481629] text-white shadow-[0_8px_20px_-6px_rgba(100,30,53,0.5)] hover:from-[#7B2945] hover:to-[#641E35] hover:-translate-y-0.5 border border-[#7B2945]/40 btn-premium": variant === "primary",
+            "bg-[#FAEDF0] text-[#641E35] border border-[#EAC2CE] hover:bg-[#F4DCE2] hover:border-[#7B2945]/40 btn-premium": variant === "secondary",
+            "bg-white/80 backdrop-blur-md border border-[#EADFE2] text-[#30252A] hover:border-[#7B2945]/40 hover:bg-[#FAEDF0]/60 hover:text-[#641E35] shadow-xs btn-premium": variant === "outline",
+            "text-[#30252A] hover:bg-[#FAEDF0]/80 hover:text-[#641E35]": variant === "ghost",
+            "bg-gradient-to-b from-[#8A223D] to-[#641E35] text-white shadow-[0_6px_16px_-6px_rgba(100,30,53,0.45)] hover:opacity-95 btn-premium": variant === "danger",
+            "text-[#641E35] underline-offset-4 hover:underline p-0 h-auto": variant === "link",
+            "bg-[#DDF3F0] text-[#168F91] border border-[#35B6B0]/35 hover:bg-[#CBECE8] hover:border-[#168F91]/45 btn-premium": variant === "ai",
+            "bg-gradient-to-b from-[#35B6B0] to-[#168F91] text-white shadow-[0_8px_18px_-6px_rgba(22,143,145,0.45)] hover:brightness-105 hover:-translate-y-0.5 btn-premium": variant === "accent",
+            "h-10 px-4 py-2": size === "default",
+            "h-9 rounded-[12px] px-3.5 text-xs": size === "sm",
+            "h-12 rounded-[15px] px-6 text-base": size === "lg",
+            "h-10 w-10 rounded-[12px] p-0": size === "icon",
           },
           className
         )}

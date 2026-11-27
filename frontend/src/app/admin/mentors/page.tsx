@@ -1,52 +1,147 @@
-import React from 'react';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Button } from '@/components/ui/Button';
-import { Card, CardContent } from '@/components/ui/Card';
-import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
-import { Search } from 'lucide-react';
+"use client";
 
-export default function MentorsPage() {
+import React, { useEffect, useState } from "react";
+import { Building2, Clock, Star, UserPlus } from "lucide-react";
+import { adminApi } from "@/lib/portal-api";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { PageEntrance } from "@/components/ui/MotionPrimitives";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+type MentorRow = Awaited<ReturnType<typeof adminApi.getMentors>>["mentors"][number];
+
+export default function AdminMentorsPage() {
+  const [mentors, setMentors] = useState<MentorRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const loadMentors = () => {
+    setLoading(true);
+    setError(null);
+    setRefreshTick((n) => n + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    adminApi
+      .getMentors()
+      .then((res) => {
+        if (!active) return;
+        setError(null);
+        setMentors(res.mentors);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load mentors");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshTick]);
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <PageHeader title="Mentors" description="Manage faculty and peer mentors" />
-      </div>
+    <PageEntrance className="space-y-6 pb-8">
+      <PageHeader
+        eyebrow="Faculty & Advisors"
+        title="Mentor Directory"
+        description="Active faculty advisors supporting student academic progression and early intervention."
+        action={
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled
+            title="Adding new mentors is disabled in demo mode"
+          >
+            <UserPlus className="w-4 h-4" />
+            Add Mentor (Coming Soon)
+          </Button>
+        }
+      />
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="p-4 border-b border-[var(--border)] flex gap-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[var(--muted)]" />
-              <Input placeholder="Search mentors..." className="pl-9" />
-            </div>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
+        </div>
+      ) : error ? (
+        <Card className="p-6 border-[#EAC2CE] bg-[#FAEDF0]/70">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-[#481629]">{error}</p>
+            <Button size="sm" onClick={() => void loadMentors()}>
+              Retry
+            </Button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-[var(--fade)] text-[var(--muted)] uppercase">
-                <tr>
-                  <th className="px-6 py-3">Mentor Name</th>
-                  <th className="px-6 py-3">Department</th>
-                  <th className="px-6 py-3">Assigned Students</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[1,2,3].map(i => (
-                  <tr key={i} className="border-b border-[var(--border)] hover:bg-[var(--fade)]/50">
-                    <td className="px-6 py-4 font-medium">ESHA KHANNA{i}</td>
-                    <td className="px-6 py-4">Engineering</td>
-                    <td className="px-6 py-4">12 / 15</td>
-                    <td className="px-6 py-4"><Badge variant="success">Active</Badge></td>
-                    <td className="px-6 py-4"><Button variant="outline" size="sm">Manage</Button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        </Card>
+      ) : mentors.length === 0 ? (
+        <Card className="p-8 text-center text-sm text-[#786A70]">
+          No faculty mentors configured in the database.
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {mentors.map((mentor) => {
+            const utilization = Math.round((mentor.assignedStudents / mentor.capacity) * 100);
+            return (
+              <Card key={mentor.id} variant="interactive" className="p-6 space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-bold font-display text-[#481629]">
+                        {mentor.name}
+                      </h2>
+                      <Badge variant="ai">
+                        <Star className="w-3 h-3" /> {mentor.rating.toFixed(1)}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-[#30252A] mt-0.5">{mentor.role}</p>
+                    <p className="text-xs text-[#786A70] mt-0.5">
+                      {mentor.employeeCode} &bull; Login ID:{" "}
+                      <code className="text-[#641E35] font-semibold">{mentor.loginId}</code>
+                    </p>
+                  </div>
+                  <Badge variant="success">{mentor.status}</Badge>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-[12px] bg-[#FBF8F7] border border-[#EADFE2] flex items-center gap-2.5">
+                    <Building2 className="w-4 h-4 text-[#641E35] shrink-0" />
+                    <span className="text-[#30252A]">{mentor.department}</span>
+                  </div>
+                  <div className="p-3 rounded-[12px] bg-[#FBF8F7] border border-[#EADFE2] flex items-center gap-2.5">
+                    <Clock className="w-4 h-4 text-[#168F91] shrink-0" />
+                    <span className="text-[#30252A]">{mentor.availability}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-semibold text-[#786A70]">Mentee Allocation</span>
+                    <span className="font-bold text-[#481629] tabular-nums">
+                      {mentor.assignedStudents} / {mentor.capacity} students ({utilization}%)
+                    </span>
+                  </div>
+                  <ProgressBar value={utilization} tone="turquoise" />
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {mentor.expertise.map((skill) => (
+                    <Badge key={skill} variant="secondary">
+                      {skill}
+                    </Badge>
+                  ))}
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </PageEntrance>
   );
 }

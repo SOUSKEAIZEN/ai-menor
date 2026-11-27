@@ -1,21 +1,14 @@
 import React from 'react';
-import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
-
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--main)] flex relative">
-      <div className="absolute top-4 right-4 z-50">
-        <ThemeToggle />
-      </div>
       {/* Brand Side - Hidden on mobile */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[var(--surface)] flex-col justify-between p-12 relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 bg-[var(--surface)] border-r border-[var(--border)] flex-col justify-between p-12 relative overflow-hidden">
         {/* Decorative background elements */}
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-[var(--main)] rounded-full blur-[120px] opacity-10"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-[var(--main)] rounded-full blur-[120px] opacity-10"></div>
+        <div className="absolute top-[-10%] left-[-10%] w-[45%] h-[45%] bg-[var(--blush-soft)] rounded-full blur-[120px] opacity-60"></div>
+        <div className="absolute bottom-[-10%] right-[-10%] w-[45%] h-[45%] bg-[var(--accent-soft)] rounded-full blur-[120px] opacity-60"></div>
         
         <div className="relative z-10">
           <BrandLogo />
@@ -32,7 +25,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="flex gap-4">
             <div className="flex -space-x-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className={`w-12 h-12 rounded-full border-2 border-[var(--surface)] bg-[var(--elevated)] flex items-center justify-center text-sm font-medium z-[${10-i}]`}>
+                <div key={i} className="w-12 h-12 rounded-full border-2 border-[var(--surface)] bg-[var(--fade)] text-[var(--main)] flex items-center justify-center text-sm font-medium">
                   M{i}
                 </div>
               ))}
