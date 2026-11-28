@@ -362,7 +362,7 @@ export function DashboardShell({
         </header>
 
         {/* Scrollable Content Surface */}
-        <main className="relative z-10 flex-1 min-w-0 overflow-x-clip lg:overflow-y-auto custom-scrollbar rounded-[24px] bg-white/85 backdrop-blur-xl border border-[#EADFE2] p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_-12px_rgba(72,22,41,0.06)]">
+        <main className="relative z-10 flex-1 min-w-0 overflow-x-clip overflow-y-auto custom-scrollbar rounded-[24px] bg-white/85 backdrop-blur-xl border border-[#EADFE2] p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_-12px_rgba(72,22,41,0.06)]">
           <div className={contentMaxWidthClass}>{children}</div>
         </main>
       </div>

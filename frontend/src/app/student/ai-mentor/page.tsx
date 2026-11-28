@@ -402,7 +402,7 @@ export default function AIMentorPage() {
   );
 
   return (
-    <PageEntrance className="flex flex-col lg:flex-row lg:h-[calc(100dvh-8.5rem)] gap-4">
+    <PageEntrance className="flex flex-col lg:flex-row lg:h-[calc(100dvh-8.5rem)] gap-4 min-h-0">
       {/* Mobile Quick Drawers Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
         <Button
@@ -546,7 +546,7 @@ export default function AIMentorPage() {
       </aside>
 
       {/* Center Panel: Chat Workspace */}
-      <section className="flex-1 min-w-0 rounded-[20px] bg-white/95 border border-[#EADFE2] flex flex-col overflow-hidden min-h-[480px] sm:min-h-[540px]">
+      <section className="flex-1 min-w-0 rounded-[20px] bg-white/95 border border-[#EADFE2] flex flex-col overflow-hidden min-h-[400px] lg:min-h-0">
         <div className="p-3.5 sm:p-4 border-b border-[#EADFE2] flex flex-wrap items-center justify-between gap-3 bg-white/80">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-[12px] bg-[#DDF3F0] border border-[#35B6B0]/35 text-[#168F91] flex items-center justify-center shrink-0">
