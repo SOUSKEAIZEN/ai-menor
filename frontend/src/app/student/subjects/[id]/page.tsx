@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, CheckSquare, Target } from "lucide-react";
@@ -18,19 +18,16 @@ export default function SubjectDetail() {
   const id = params?.id as string;
   const subject = subjects.find((s) => s.id === id);
 
+  // Auto-redirect — never show a "not found" page that reveals the URL structure
+  useEffect(() => {
+    if (subjects.length > 0 && !subject) {
+      router.replace("/student/subjects");
+    }
+  }, [subject, subjects.length, router]);
+
   if (!subject) {
-    return (
-      <div className="p-8 text-center space-y-3">
-        <p className="text-lg font-bold font-display text-[#481629]">Subject not found.</p>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="text-sm font-semibold text-[#641E35] hover:underline cursor-pointer"
-        >
-          &larr; Go back
-        </button>
-      </div>
-    );
+    // Blank screen while redirecting
+    return null;
   }
 
   const subjectTasks = tasks.filter((t) => t.subjectId === subject.id);

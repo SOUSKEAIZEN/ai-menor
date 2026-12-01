@@ -1,7 +1,8 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Circle, Target } from "lucide-react";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 export default function GoalDetail({ params }: { params: Promise<{ id: string }> }) {
   const unwrappedParams = use(params);
+  const router = useRouter();
   const goalId = parseInt(unwrappedParams.id, 10);
   const goals = useDemoStore((state) => state.goals);
   const tasks = useDemoStore((state) => state.tasks);
@@ -19,16 +21,14 @@ export default function GoalDetail({ params }: { params: Promise<{ id: string }>
 
   const goal = goals.find((g) => g.id === goalId);
 
-  if (!goal) {
-    return (
-      <div className="max-w-4xl mx-auto py-12 text-center space-y-4">
-        <h1 className="text-2xl font-bold font-display text-[#481629]">Goal Not Found</h1>
-        <Link href="/student/goals" className="text-sm font-semibold text-[#641E35] hover:underline">
-          &larr; Back to Goals
-        </Link>
-      </div>
-    );
-  }
+  // Auto-redirect — prevents URL manipulation exposing other goals
+  useEffect(() => {
+    if (goals.length > 0 && !goal) {
+      router.replace("/student/goals");
+    }
+  }, [goal, goals.length, router]);
+
+  if (!goal) return null;
 
   const linkedTasks = tasks.filter((t) => goal.relatedTasks.includes(t.id));
 

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { use } from "react";
+import React, { use, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock } from "lucide-react";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 export default function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
   const unwrappedParams = use(params);
+  const router = useRouter();
   const taskId = parseInt(unwrappedParams.id, 10);
   const tasks = useDemoStore((state) => state.tasks);
   const completeTask = useDemoStore((state) => state.completeTask);
@@ -20,16 +22,14 @@ export default function TaskDetail({ params }: { params: Promise<{ id: string }>
 
   const task = tasks.find((t) => t.id === taskId);
 
-  if (!task) {
-    return (
-      <div className="max-w-4xl mx-auto py-12 text-center space-y-4">
-        <h1 className="text-2xl font-bold font-display text-[#481629]">Task Not Found</h1>
-        <Link href="/student/tasks" className="text-sm font-semibold text-[#641E35] hover:underline">
-          &larr; Back to Tasks
-        </Link>
-      </div>
-    );
-  }
+  // Auto-redirect — prevents URL manipulation exposing other tasks
+  useEffect(() => {
+    if (tasks.length > 0 && !task) {
+      router.replace("/student/tasks");
+    }
+  }, [task, tasks.length, router]);
+
+  if (!task) return null;
 
   return (
     <PageEntrance className="space-y-6 max-w-4xl mx-auto pb-8">

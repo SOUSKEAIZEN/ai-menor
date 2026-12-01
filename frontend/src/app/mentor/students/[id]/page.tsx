@@ -2,6 +2,7 @@
 
 import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -26,6 +27,7 @@ type DetailData = Awaited<ReturnType<typeof mentorApi.getStudentDetail>>;
 
 export default function StudentDetail({ params }: { params: Promise<{ id: string }> }) {
   const unwrapped = use(params);
+  const router = useRouter();
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,7 +67,13 @@ export default function StudentDetail({ params }: { params: Promise<{ id: string
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Unable to load student profile");
+          // Auto-redirect on 403/404 — student doesn't belong to this mentor
+          const status = (err as { status?: number })?.status;
+          if (status === 403 || status === 404) {
+            router.replace("/mentor/students");
+          } else {
+            setError(err instanceof Error ? err.message : "Unable to load student profile");
+          }
         }
       })
       .finally(() => {
