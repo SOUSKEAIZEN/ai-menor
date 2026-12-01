@@ -50,7 +50,12 @@ export default function MarketingHeader() {
 
   return (
     <>
-      <div className="fixed top-3 sm:top-4 left-0 right-0 z-40 px-3 sm:px-6 pointer-events-none">
+      <div
+        className={cn(
+          "fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 pt-3 sm:pt-4 pb-2 pointer-events-none transition-all duration-200",
+          isScrolled && "bg-gradient-to-b from-[#FBF8F7]/95 via-[#FBF8F7]/72 to-transparent"
+        )}
+      >
         <header
           className={cn(
             "max-w-7xl mx-auto h-16 floating-header px-4 sm:px-6 flex items-center justify-between gap-4 pointer-events-auto",
