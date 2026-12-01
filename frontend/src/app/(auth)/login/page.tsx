@@ -78,9 +78,13 @@ export default function LoginPage() {
             <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70" htmlFor="password">
               Password
             </label>
-            <Link href="/forgot-password" className="text-sm font-medium text-[var(--main)] hover:underline">
+            <button
+              type="button"
+              onClick={(e) => e.preventDefault()}
+              className="text-sm font-medium text-[var(--main)] cursor-pointer"
+            >
               Forgot password?
-            </Link>
+            </button>
           </div>
           <div className="relative">
             <Lock className="absolute left-3 top-3.5 h-4 w-4 text-[var(--muted)]" />
