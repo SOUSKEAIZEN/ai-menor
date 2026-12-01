@@ -5,7 +5,7 @@ import MarketingHeader from "./MarketingHeader";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF8F7] text-[#30252A] font-primary ambient-bg overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[#FBF8F7] text-[#30252A] font-primary ambient-bg overflow-clip">
       <div className="ambient-blob-1" />
       <div className="ambient-blob-2" />
       <div className="ambient-blob-3" />

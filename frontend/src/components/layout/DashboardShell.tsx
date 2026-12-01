@@ -161,7 +161,7 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-[100dvh] lg:h-[100dvh] bg-[#FBF8F7] text-[#30252A] flex ambient-bg p-2.5 sm:p-3 lg:p-4 gap-3.5 lg:gap-4 overflow-x-clip">
+    <div className="min-h-[100dvh] lg:h-[100dvh] bg-[#FBF8F7] text-[#30252A] flex ambient-bg p-2.5 sm:p-3 lg:p-4 gap-3.5 lg:gap-4 overflow-clip lg:overflow-hidden">
       <div className="ambient-blob-1" />
       <div className="ambient-blob-2" />
       <div className="ambient-blob-3" />
@@ -229,7 +229,7 @@ export function DashboardShell({
       </AnimatePresence>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-[252px] shrink-0 floating-sidebar flex-col h-full">
+      <aside className="hidden lg:flex w-[252px] shrink-0 floating-sidebar flex-col h-full min-h-0">
         <div className="h-16 flex items-center px-4 border-b border-[#EADFE2]/75 shrink-0">
           <BrandLogo href={portalHomeHref} badge={portalLabel} />
         </div>
@@ -262,7 +262,7 @@ export function DashboardShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col lg:h-full gap-3.5">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col lg:h-full gap-3.5">
         {/* Floating Header */}
         <header
           className={cn(
@@ -388,7 +388,7 @@ export function DashboardShell({
         {/* Scrollable Content Surface */}
         <main
           ref={mainRef}
-          className="relative z-10 flex-1 min-w-0 overflow-x-clip overflow-y-auto custom-scrollbar rounded-[24px] bg-white/94 border border-[#EADFE2]/90 p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_28px_-12px_rgba(72,22,41,0.06)]"
+          className="relative z-10 flex-1 min-w-0 min-h-0 overflow-x-clip lg:overflow-y-auto custom-scrollbar rounded-[24px] bg-white/94 border border-[#EADFE2]/90 p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_28px_-12px_rgba(72,22,41,0.06)]"
         >
           <div className={contentMaxWidthClass}>{children}</div>
         </main>

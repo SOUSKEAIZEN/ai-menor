@@ -3,7 +3,7 @@ import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--main)] flex relative ambient-bg overflow-x-clip">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--main)] flex relative ambient-bg overflow-clip">
       {/* Brand Side - Hidden on mobile */}
       <div className="hidden lg:flex lg:w-1/2 bg-white/75 backdrop-blur-xl border-r border-[#EADFE2]/90 flex-col justify-between p-12 relative overflow-hidden shadow-[inset_-1px_0_0_rgba(255,255,255,0.85)]">
         {/* Decorative background elements */}

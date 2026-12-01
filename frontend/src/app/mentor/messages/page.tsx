@@ -73,7 +73,7 @@ export default function MessagesPage() {
   };
 
   return (
-    <PageEntrance className="flex flex-col lg:h-[calc(100dvh-8.5rem)] space-y-4">
+    <PageEntrance className="flex flex-col lg:h-[calc(100dvh-8.5rem)] min-h-0 space-y-4">
       <PageHeader
         eyebrow="Communication"
         title="Messages"
