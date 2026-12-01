@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +14,12 @@ import { Tabs } from "@/components/ui/Tabs";
 import { PageEntrance } from "@/components/ui/MotionPrimitives";
 
 export default function AlertsPage() {
-  const { mentoringPriorities, actionPriority } = useDemoStore();
+  const { mentoringPriorities, actionPriority } = useDemoStore(
+    useShallow((s) => ({
+      mentoringPriorities: s.mentoringPriorities,
+      actionPriority: s.actionPriority,
+    }))
+  );
 
   const renderAlertList = (category?: string) => {
     const list = mentoringPriorities.filter((a) =>

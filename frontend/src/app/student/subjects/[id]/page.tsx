@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, CheckSquare, Target } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -13,7 +14,13 @@ import { PageEntrance } from "@/components/ui/MotionPrimitives";
 export default function SubjectDetail() {
   const params = useParams();
   const router = useRouter();
-  const { subjects, tasks, resources } = useDemoStore();
+  const { subjects, tasks, resources } = useDemoStore(
+    useShallow((s) => ({
+      subjects: s.subjects,
+      tasks: s.tasks,
+      resources: s.resources,
+    }))
+  );
 
   const id = params?.id as string;
   const subject = subjects.find((s) => s.id === id);

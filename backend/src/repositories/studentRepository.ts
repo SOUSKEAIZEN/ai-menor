@@ -55,89 +55,89 @@ export async function findStudentByUserId(userId: number) {
 }
 
 export async function getStudentSemestersAndResults(studentId: number) {
-  const semestersRes = await query<{
-    semester_id: number;
-    semester_number: number;
-    semester_name: string;
-    academic_term: string;
-    is_current: boolean;
-    sgpa: string;
-    credits_total: string;
-    credits_earned: string;
-    average_marks: string;
-    subjects_passed: string;
-  }>(
-    `
-    SELECT
-      sem.id AS semester_id,
-      sem.semester_number,
-      sem.name AS semester_name,
-      sem.academic_term,
-      sem.is_current,
-      COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS sgpa,
-      COALESCE(SUM(s.credits), 0)::text AS credits_total,
-      COALESCE(SUM(ar.credits_earned), 0)::text AS credits_earned,
-      COALESCE(ROUND(AVG(ar.total_marks), 2), 0)::text AS average_marks,
-      COALESCE(SUM(CASE WHEN ar.passed THEN 1 ELSE 0 END), 0)::text AS subjects_passed
-    FROM academic_semesters sem
-    LEFT JOIN academic_results ar ON ar.semester_id = sem.id AND ar.student_id = $1
-    LEFT JOIN subjects s ON s.id = ar.subject_id
-    GROUP BY sem.id, sem.semester_number, sem.name, sem.academic_term, sem.is_current
-    ORDER BY sem.semester_number ASC
-    `,
-    [studentId]
-  );
-
-  const resultsRes = await query<{
-    id: number;
-    semester_id: number;
-    semester_number: number;
-    semester_name: string;
-    subject_id: number;
-    subject_code: string;
-    subject_name: string;
-    credits: number;
-    internal_marks: string;
-    external_marks: string;
-    total_marks: string;
-    grade_letter: string;
-    grade_points: string;
-    credits_earned: number;
-    passed: boolean;
-  }>(
-    `
-    SELECT
-      ar.id, ar.semester_id, sem.semester_number, sem.name AS semester_name,
-      s.id AS subject_id, s.code AS subject_code, s.name AS subject_name, s.credits,
-      ar.internal_marks, ar.external_marks, ar.total_marks,
-      ar.grade_letter, ar.grade_points, ar.credits_earned, ar.passed
-    FROM academic_results ar
-    INNER JOIN subjects s ON s.id = ar.subject_id
-    INNER JOIN academic_semesters sem ON sem.id = ar.semester_id
-    WHERE ar.student_id = $1
-    ORDER BY sem.semester_number ASC, s.code ASC
-    `,
-    [studentId]
-  );
-
-  const cgpaRes = await query<{
-    cgpa: string;
-    total_credits_earned: string;
-    subjects_passed: string;
-    total_subjects: string;
-  }>(
-    `
-    SELECT
-      COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS cgpa,
-      COALESCE(SUM(ar.credits_earned), 0)::text AS total_credits_earned,
-      COALESCE(SUM(CASE WHEN ar.passed THEN 1 ELSE 0 END), 0)::text AS subjects_passed,
-      COUNT(ar.id)::text AS total_subjects
-    FROM academic_results ar
-    INNER JOIN subjects s ON s.id = ar.subject_id
-    WHERE ar.student_id = $1
-    `,
-    [studentId]
-  );
+  const [semestersRes, resultsRes, cgpaRes] = await Promise.all([
+    query<{
+      semester_id: number;
+      semester_number: number;
+      semester_name: string;
+      academic_term: string;
+      is_current: boolean;
+      sgpa: string;
+      credits_total: string;
+      credits_earned: string;
+      average_marks: string;
+      subjects_passed: string;
+    }>(
+      `
+      SELECT
+        sem.id AS semester_id,
+        sem.semester_number,
+        sem.name AS semester_name,
+        sem.academic_term,
+        sem.is_current,
+        COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS sgpa,
+        COALESCE(SUM(s.credits), 0)::text AS credits_total,
+        COALESCE(SUM(ar.credits_earned), 0)::text AS credits_earned,
+        COALESCE(ROUND(AVG(ar.total_marks), 2), 0)::text AS average_marks,
+        COALESCE(SUM(CASE WHEN ar.passed THEN 1 ELSE 0 END), 0)::text AS subjects_passed
+      FROM academic_semesters sem
+      LEFT JOIN academic_results ar ON ar.semester_id = sem.id AND ar.student_id = $1
+      LEFT JOIN subjects s ON s.id = ar.subject_id
+      GROUP BY sem.id, sem.semester_number, sem.name, sem.academic_term, sem.is_current
+      ORDER BY sem.semester_number ASC
+      `,
+      [studentId]
+    ),
+    query<{
+      id: number;
+      semester_id: number;
+      semester_number: number;
+      semester_name: string;
+      subject_id: number;
+      subject_code: string;
+      subject_name: string;
+      credits: number;
+      internal_marks: string;
+      external_marks: string;
+      total_marks: string;
+      grade_letter: string;
+      grade_points: string;
+      credits_earned: number;
+      passed: boolean;
+    }>(
+      `
+      SELECT
+        ar.id, ar.semester_id, sem.semester_number, sem.name AS semester_name,
+        s.id AS subject_id, s.code AS subject_code, s.name AS subject_name, s.credits,
+        ar.internal_marks, ar.external_marks, ar.total_marks,
+        ar.grade_letter, ar.grade_points, ar.credits_earned, ar.passed
+      FROM academic_results ar
+      INNER JOIN subjects s ON s.id = ar.subject_id
+      INNER JOIN academic_semesters sem ON sem.id = ar.semester_id
+      WHERE ar.student_id = $1
+      ORDER BY sem.semester_number ASC, s.code ASC
+      `,
+      [studentId]
+    ),
+    query<{
+      cgpa: string;
+      total_credits_earned: string;
+      subjects_passed: string;
+      total_subjects: string;
+    }>(
+      `
+      SELECT
+        COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS cgpa,
+        COALESCE(SUM(ar.credits_earned), 0)::text AS total_credits_earned,
+        COALESCE(SUM(CASE WHEN ar.passed THEN 1 ELSE 0 END), 0)::text AS subjects_passed,
+        COUNT(ar.id)::text AS total_subjects
+      FROM academic_results ar
+      INNER JOIN subjects s ON s.id = ar.subject_id
+      WHERE ar.student_id = $1
+      `,
+      [studentId]
+    ),
+  ]);
 
   return {
     summary: {

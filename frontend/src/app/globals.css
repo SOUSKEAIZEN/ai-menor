@@ -134,13 +134,10 @@
   }
 
   .glass-dropdown {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.91) 0%, rgba(251, 248, 247, 0.86) 100%);
-    backdrop-filter: blur(24px) saturate(165%);
-    -webkit-backdrop-filter: blur(24px) saturate(165%);
-    border: 1px solid rgba(255, 255, 255, 0.86);
+    background: #FFFFFF;
+    border: 1px solid var(--border);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-      0 0 0 1px rgba(234, 223, 226, 0.85),
+      inset 0 1px 0 0 #FFFFFF,
       0 24px 52px -12px rgba(72, 22, 41, 0.18),
       0 8px 20px -6px rgba(72, 22, 41, 0.08);
   }
@@ -351,8 +348,7 @@
   }
   .floating-header,
   .floating-header-scrolled,
-  .floating-sidebar,
-  .glass-dropdown {
+  .floating-sidebar {
     backdrop-filter: blur(14px) saturate(145%);
     -webkit-backdrop-filter: blur(14px) saturate(145%);
   }
@@ -363,8 +359,7 @@
   .glass-auth-card,
   .floating-header,
   .floating-header-scrolled,
-  .floating-sidebar,
-  .glass-dropdown {
+  .floating-sidebar {
     background: rgba(255, 255, 255, 0.96);
   }
 }

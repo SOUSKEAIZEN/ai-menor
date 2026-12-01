@@ -52,9 +52,11 @@ function parsePositiveId(value: string | string[] | undefined, label: string): n
 
 export const getMeProfile = asyncHandler(async (req: Request, res: Response) => {
   const student = await requireStudentProfile(req);
-  const academic = await getStudentSemestersAndResults(student.id);
-  const achievements = await getStudentAchievements(student.id);
-  const meetings = await getStudentMeetings(student.id);
+  const [academic, achievements, meetings] = await Promise.all([
+    getStudentSemestersAndResults(student.id),
+    getStudentAchievements(student.id),
+    getStudentMeetings(student.id),
+  ]);
 
   return sendSuccess(res, "Student profile retrieved successfully", {
     profile: {

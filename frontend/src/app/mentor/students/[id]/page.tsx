@@ -82,7 +82,7 @@ export default function StudentDetail({ params }: { params: Promise<{ id: string
     return () => {
       active = false;
     };
-  }, [unwrapped.id, refreshTick]);
+  }, [unwrapped.id, refreshTick, router]);
 
   const handleSaveReview = async (e: React.FormEvent) => {
     e.preventDefault();

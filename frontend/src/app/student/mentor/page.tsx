@@ -13,6 +13,7 @@ import {
   Star,
   Video,
 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +23,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageEntrance } from "@/components/ui/MotionPrimitives";
 
 export default function Mentor() {
-  const { mentor, feedback, requestMentorMeeting } = useDemoStore();
+  const { mentor, feedback, requestMentorMeeting } = useDemoStore(
+    useShallow((s) => ({
+      mentor: s.mentor,
+      feedback: s.feedback,
+      requestMentorMeeting: s.requestMentorMeeting,
+    }))
+  );
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);

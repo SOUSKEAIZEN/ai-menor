@@ -345,13 +345,13 @@ export function DashboardShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-[18px] glass-dropdown z-50 overflow-hidden"
+                    className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-[18px] bg-white glass-dropdown z-50 overflow-hidden"
                   >
-                    <div className="p-4 border-b border-[#EADFE2]/80 bg-[#FAEDF0]/70 backdrop-blur-sm">
+                    <div className="p-4 border-b border-[#EADFE2] bg-[#FAEDF0]">
                       <p className="font-bold text-[#30252A] text-sm truncate">{user.name}</p>
                       <p className="text-xs text-[#786A70] truncate mt-0.5">{user.email}</p>
                     </div>
-                    <div className="p-1.5 space-y-0.5">
+                    <div className="p-1.5 space-y-0.5 bg-white">
                       {profileLinks.map((link) => {
                         const Icon = link.icon;
                         return (
@@ -359,7 +359,7 @@ export function DashboardShell({
                             key={link.href}
                             href={link.href}
                             onClick={() => setProfileMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#30252A] hover:bg-[#FAEDF0]/80 hover:text-[#641E35] rounded-[11px] transition-colors duration-150"
+                            className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#30252A] hover:bg-[#FAEDF0] hover:text-[#641E35] rounded-[11px] transition-colors duration-150"
                           >
                             <Icon className="w-4 h-4 text-[#786A70]" />
                             {link.name}
@@ -367,12 +367,12 @@ export function DashboardShell({
                         );
                       })}
                     </div>
-                    <div className="p-1.5 border-t border-[#EADFE2]/80">
+                    <div className="p-1.5 border-t border-[#EADFE2] bg-white">
                       <button
                         type="button"
                         disabled={loggingOut}
                         onClick={() => void handleLogout()}
-                        className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-semibold text-[#641E35] hover:bg-[#F4DCE2]/75 rounded-[11px] transition-colors duration-150 cursor-pointer disabled:opacity-60"
+                        className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-semibold text-[#641E35] hover:bg-[#F4DCE2]/80 rounded-[11px] transition-colors duration-150 cursor-pointer disabled:opacity-60"
                       >
                         <LogOut className="w-4 h-4" />
                         {loggingOut ? "Logging out..." : "Log out"}

@@ -78,71 +78,73 @@ export async function getMentorStudents(
     statusSql = `AND COALESCE(lr.risk_level, 'On Track') = $${params.length}`;
   }
 
-  const countRes = await query<{ total: string }>(
-    `
-    SELECT COUNT(*)::text AS total
-    FROM mentor_students ms
-    INNER JOIN student_profiles sp ON sp.id = ms.student_id
-    INNER JOIN users u ON u.id = sp.user_id
-    LEFT JOIN LATERAL (
-      SELECT risk_level FROM mentor_reviews mr
-      WHERE mr.student_id = sp.id
-      ORDER BY mr.review_date DESC, mr.id DESC
-      LIMIT 1
-    ) lr ON TRUE
-    WHERE ms.mentor_id = $1 AND ms.status = 'Active' ${searchSql} ${statusSql}
-    `,
-    params
-  );
+  const countParams = [...params];
+  const listParams = [...params, options.limit, options.offset];
 
-  params.push(options.limit, options.offset);
-
-  const listRes = await query<{
-    id: number;
-    login_id: string;
-    student_code: string;
-    full_name: string;
-    course: string;
-    branch: string;
-    current_semester: number;
-    overall_cgpa: string;
-    overall_attendance: string;
-    risk_level: string | null;
-    ai_brief: string | null;
-    pending_tasks: string;
-  }>(
-    `
-    SELECT
-      sp.id, u.login_id, sp.student_code, u.full_name, sp.course, sp.branch,
-      sp.current_semester, sp.overall_cgpa, sp.overall_attendance,
-      lr.risk_level, lr.overall_remarks AS ai_brief,
-      COALESCE(tk.pending_count, 0)::text AS pending_tasks
-    FROM mentor_students ms
-    INNER JOIN student_profiles sp ON sp.id = ms.student_id
-    INNER JOIN users u ON u.id = sp.user_id
-    LEFT JOIN LATERAL (
-      SELECT risk_level, overall_remarks FROM mentor_reviews mr
-      WHERE mr.student_id = sp.id
-      ORDER BY mr.review_date DESC, mr.id DESC
-      LIMIT 1
-    ) lr ON TRUE
-    LEFT JOIN LATERAL (
-      SELECT COUNT(*) AS pending_count FROM tasks t
-      WHERE t.student_id = sp.id AND t.status != 'Completed'
-    ) tk ON TRUE
-    WHERE ms.mentor_id = $1 AND ms.status = 'Active' ${searchSql} ${statusSql}
-    ORDER BY
-      CASE COALESCE(lr.risk_level, 'On Track')
-        WHEN 'At Risk' THEN 1
-        WHEN 'Needs Attention' THEN 2
-        WHEN 'On Track' THEN 3
-        ELSE 4
-      END,
-      sp.id ASC
-    LIMIT $${params.length - 1} OFFSET $${params.length}
-    `,
-    params
-  );
+  const [countRes, listRes] = await Promise.all([
+    query<{ total: string }>(
+      `
+      SELECT COUNT(*)::text AS total
+      FROM mentor_students ms
+      INNER JOIN student_profiles sp ON sp.id = ms.student_id
+      INNER JOIN users u ON u.id = sp.user_id
+      LEFT JOIN LATERAL (
+        SELECT risk_level FROM mentor_reviews mr
+        WHERE mr.student_id = sp.id
+        ORDER BY mr.review_date DESC, mr.id DESC
+        LIMIT 1
+      ) lr ON TRUE
+      WHERE ms.mentor_id = $1 AND ms.status = 'Active' ${searchSql} ${statusSql}
+      `,
+      countParams
+    ),
+    query<{
+      id: number;
+      login_id: string;
+      student_code: string;
+      full_name: string;
+      course: string;
+      branch: string;
+      current_semester: number;
+      overall_cgpa: string;
+      overall_attendance: string;
+      risk_level: string | null;
+      ai_brief: string | null;
+      pending_tasks: string;
+    }>(
+      `
+      SELECT
+        sp.id, u.login_id, sp.student_code, u.full_name, sp.course, sp.branch,
+        sp.current_semester, sp.overall_cgpa, sp.overall_attendance,
+        lr.risk_level, lr.overall_remarks AS ai_brief,
+        COALESCE(tk.pending_count, 0)::text AS pending_tasks
+      FROM mentor_students ms
+      INNER JOIN student_profiles sp ON sp.id = ms.student_id
+      INNER JOIN users u ON u.id = sp.user_id
+      LEFT JOIN LATERAL (
+        SELECT risk_level, overall_remarks FROM mentor_reviews mr
+        WHERE mr.student_id = sp.id
+        ORDER BY mr.review_date DESC, mr.id DESC
+        LIMIT 1
+      ) lr ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT COUNT(*) AS pending_count FROM tasks t
+        WHERE t.student_id = sp.id AND t.status != 'Completed'
+      ) tk ON TRUE
+      WHERE ms.mentor_id = $1 AND ms.status = 'Active' ${searchSql} ${statusSql}
+      ORDER BY
+        CASE COALESCE(lr.risk_level, 'On Track')
+          WHEN 'At Risk' THEN 1
+          WHEN 'Needs Attention' THEN 2
+          WHEN 'On Track' THEN 3
+          ELSE 4
+        END,
+        sp.id ASC
+      LIMIT $${listParams.length - 1} OFFSET $${listParams.length}
+      `,
+      listParams
+    ),
+  ]);
 
   const students = listRes.rows.map((row) => {
     const cgpa = Number(row.overall_cgpa);
@@ -175,81 +177,80 @@ export async function getMentorStudents(
 }
 
 export async function getMentorOverview(mentorId: number) {
-  const mentorRes = await query<{
-    id: number;
-    full_name: string;
-    title: string;
-    department: string;
-    expertise: string[];
-    availability: string;
-    office_location: string | null;
-    email: string | null;
-  }>(
-    `
-    SELECT mp.id, u.full_name, mp.title, mp.department, mp.expertise, mp.availability, mp.office_location, u.email
-    FROM mentor_profiles mp
-    INNER JOIN users u ON u.id = mp.user_id
-    WHERE mp.id = $1
-    LIMIT 1
-    `,
-    [mentorId]
-  );
-
-  const { students } = await getMentorStudents(mentorId, { limit: 50, offset: 0 });
-
-  const interventionsRes = await query<{
-    id: number;
-    student_id: number;
-    student_name: string;
-    intervention_type: string;
-    title: string;
-    evidence: string | null;
-    action_taken: string | null;
-    follow_up_task: string | null;
-    follow_up_due: string | null;
-    outcome_summary: string | null;
-    outcome_status: string | null;
-    status: string;
-    created_at: Date;
-  }>(
-    `
-    SELECT
-      i.id, i.student_id, u.full_name AS student_name,
-      i.intervention_type, i.title, i.evidence, i.action_taken,
-      i.follow_up_task, i.follow_up_due, i.outcome_summary, i.outcome_status,
-      i.status, i.created_at
-    FROM interventions i
-    INNER JOIN student_profiles sp ON sp.id = i.student_id
-    INNER JOIN users u ON u.id = sp.user_id
-    WHERE i.mentor_id = $1
-    ORDER BY i.created_at DESC, i.id DESC
-    `,
-    [mentorId]
-  );
-
-  const meetingsRes = await query<{
-    id: number;
-    student_id: number;
-    student_name: string;
-    meeting_date: string;
-    meeting_time: string;
-    meeting_type: string;
-    location: string;
-    purpose: string;
-    status: string;
-  }>(
-    `
-    SELECT
-      m.id, m.student_id, u.full_name AS student_name,
-      m.meeting_date, m.meeting_time, m.meeting_type, m.location, m.purpose, m.status
-    FROM meetings m
-    INNER JOIN student_profiles sp ON sp.id = m.student_id
-    INNER JOIN users u ON u.id = sp.user_id
-    WHERE m.mentor_id = $1
-    ORDER BY m.id DESC
-    `,
-    [mentorId]
-  );
+  const [mentorRes, { students }, interventionsRes, meetingsRes] = await Promise.all([
+    query<{
+      id: number;
+      full_name: string;
+      title: string;
+      department: string;
+      expertise: string[];
+      availability: string;
+      office_location: string | null;
+      email: string | null;
+    }>(
+      `
+      SELECT mp.id, u.full_name, mp.title, mp.department, mp.expertise, mp.availability, mp.office_location, u.email
+      FROM mentor_profiles mp
+      INNER JOIN users u ON u.id = mp.user_id
+      WHERE mp.id = $1
+      LIMIT 1
+      `,
+      [mentorId]
+    ),
+    getMentorStudents(mentorId, { limit: 50, offset: 0 }),
+    query<{
+      id: number;
+      student_id: number;
+      student_name: string;
+      intervention_type: string;
+      title: string;
+      evidence: string | null;
+      action_taken: string | null;
+      follow_up_task: string | null;
+      follow_up_due: string | null;
+      outcome_summary: string | null;
+      outcome_status: string | null;
+      status: string;
+      created_at: Date;
+    }>(
+      `
+      SELECT
+        i.id, i.student_id, u.full_name AS student_name,
+        i.intervention_type, i.title, i.evidence, i.action_taken,
+        i.follow_up_task, i.follow_up_due, i.outcome_summary, i.outcome_status,
+        i.status, i.created_at
+      FROM interventions i
+      INNER JOIN student_profiles sp ON sp.id = i.student_id
+      INNER JOIN users u ON u.id = sp.user_id
+      WHERE i.mentor_id = $1
+      ORDER BY i.created_at DESC, i.id DESC
+      `,
+      [mentorId]
+    ),
+    query<{
+      id: number;
+      student_id: number;
+      student_name: string;
+      meeting_date: string;
+      meeting_time: string;
+      meeting_type: string;
+      location: string;
+      purpose: string;
+      status: string;
+    }>(
+      `
+      SELECT
+        m.id, m.student_id, u.full_name AS student_name,
+        m.meeting_date, m.meeting_time, m.meeting_type, m.location, m.purpose, m.status
+      FROM meetings m
+      INNER JOIN student_profiles sp ON sp.id = m.student_id
+      INNER JOIN users u ON u.id = sp.user_id
+      WHERE m.mentor_id = $1
+      ORDER BY m.id DESC
+      `,
+      [mentorId]
+    ),
+  ]);
 
   return {
     mentor: mentorRes.rows[0]
@@ -636,69 +637,68 @@ export async function createMentorMeeting(
 }
 
 export async function getMentorAnalytics(mentorId: number) {
-  const cohortRes = await query<{
-    total_students: string;
-    avg_cgpa: string;
-    avg_attendance: string;
-  }>(
-    `
-    SELECT
-      COUNT(sp.id)::text AS total_students,
-      COALESCE(ROUND(AVG(sp.overall_cgpa), 2), 0)::text AS avg_cgpa,
-      COALESCE(ROUND(AVG(sp.overall_attendance), 1), 0)::text AS avg_attendance
-    FROM mentor_students ms
-    INNER JOIN student_profiles sp ON sp.id = ms.student_id
-    WHERE ms.mentor_id = $1 AND ms.status = 'Active'
-    `,
-    [mentorId]
-  );
-
-  const riskDistRes = await query<{ risk_level: string; count: string }>(
-    `
-    SELECT COALESCE(lr.risk_level, 'On Track') AS risk_level, COUNT(*)::text AS count
-    FROM mentor_students ms
-    INNER JOIN student_profiles sp ON sp.id = ms.student_id
-    LEFT JOIN LATERAL (
-      SELECT risk_level FROM mentor_reviews mr
-      WHERE mr.student_id = sp.id
-      ORDER BY mr.review_date DESC, mr.id DESC
-      LIMIT 1
-    ) lr ON TRUE
-    WHERE ms.mentor_id = $1 AND ms.status = 'Active'
-    GROUP BY COALESCE(lr.risk_level, 'On Track')
-    `,
-    [mentorId]
-  );
-
-  const semesterPerfRes = await query<{ semester_number: number; avg_sgpa: string; avg_marks: string }>(
-    `
-    SELECT
-      sem.semester_number,
-      COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS avg_sgpa,
-      COALESCE(ROUND(AVG(ar.total_marks), 1), 0)::text AS avg_marks
-    FROM mentor_students ms
-    INNER JOIN academic_results ar ON ar.student_id = ms.student_id
-    INNER JOIN academic_semesters sem ON sem.id = ar.semester_id
-    INNER JOIN subjects s ON s.id = ar.subject_id
-    WHERE ms.mentor_id = $1 AND ms.status = 'Active'
-    GROUP BY sem.semester_number
-    ORDER BY sem.semester_number ASC
-    `,
-    [mentorId]
-  );
-
-  const interventionsRes = await query<{
-    status: string;
-    count: string;
-  }>(
-    `
-    SELECT status, COUNT(*)::text AS count
-    FROM interventions
-    WHERE mentor_id = $1
-    GROUP BY status
-    `,
-    [mentorId]
-  );
+  const [cohortRes, riskDistRes, semesterPerfRes, interventionsRes] = await Promise.all([
+    query<{
+      total_students: string;
+      avg_cgpa: string;
+      avg_attendance: string;
+    }>(
+      `
+      SELECT
+        COUNT(sp.id)::text AS total_students,
+        COALESCE(ROUND(AVG(sp.overall_cgpa), 2), 0)::text AS avg_cgpa,
+        COALESCE(ROUND(AVG(sp.overall_attendance), 1), 0)::text AS avg_attendance
+      FROM mentor_students ms
+      INNER JOIN student_profiles sp ON sp.id = ms.student_id
+      WHERE ms.mentor_id = $1 AND ms.status = 'Active'
+      `,
+      [mentorId]
+    ),
+    query<{ risk_level: string; count: string }>(
+      `
+      SELECT COALESCE(lr.risk_level, 'On Track') AS risk_level, COUNT(*)::text AS count
+      FROM mentor_students ms
+      INNER JOIN student_profiles sp ON sp.id = ms.student_id
+      LEFT JOIN LATERAL (
+        SELECT risk_level FROM mentor_reviews mr
+        WHERE mr.student_id = sp.id
+        ORDER BY mr.review_date DESC, mr.id DESC
+        LIMIT 1
+      ) lr ON TRUE
+      WHERE ms.mentor_id = $1 AND ms.status = 'Active'
+      GROUP BY COALESCE(lr.risk_level, 'On Track')
+      `,
+      [mentorId]
+    ),
+    query<{ semester_number: number; avg_sgpa: string; avg_marks: string }>(
+      `
+      SELECT
+        sem.semester_number,
+        COALESCE(ROUND(SUM(ar.grade_points * s.credits) / NULLIF(SUM(s.credits), 0), 2), 0)::text AS avg_sgpa,
+        COALESCE(ROUND(AVG(ar.total_marks), 1), 0)::text AS avg_marks
+      FROM mentor_students ms
+      INNER JOIN academic_results ar ON ar.student_id = ms.student_id
+      INNER JOIN academic_semesters sem ON sem.id = ar.semester_id
+      INNER JOIN subjects s ON s.id = ar.subject_id
+      WHERE ms.mentor_id = $1 AND ms.status = 'Active'
+      GROUP BY sem.semester_number
+      ORDER BY sem.semester_number ASC
+      `,
+      [mentorId]
+    ),
+    query<{
+      status: string;
+      count: string;
+    }>(
+      `
+      SELECT status, COUNT(*)::text AS count
+      FROM interventions
+      WHERE mentor_id = $1
+      GROUP BY status
+      `,
+      [mentorId]
+    ),
+  ]);
 
   return {
     summary: {

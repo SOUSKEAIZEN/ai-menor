@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Award, Book, Clock, Sparkles, Trophy, TrendingUp } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { LazySgpaAreaChart } from "@/components/charts/LazyCharts";
 import { Badge } from "@/components/ui/Badge";
@@ -14,7 +15,17 @@ import { cn } from "@/lib/utils";
 
 export default function Progress() {
   const { user, subjects, semesters, results, achievements, feedback, loadingStudent } =
-    useDemoStore();
+    useDemoStore(
+      useShallow((s) => ({
+        user: s.user,
+        subjects: s.subjects,
+        semesters: s.semesters,
+        results: s.results,
+        achievements: s.achievements,
+        feedback: s.feedback,
+        loadingStudent: s.loadingStudent,
+      }))
+    );
 
   const sortedSubjects = [...subjects].sort((a, b) => b.progress - a.progress);
   const strongest = sortedSubjects[0];

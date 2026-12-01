@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AlertTriangle, Bell, CheckCheck, Clock, MessageSquare } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +13,13 @@ import { PageEntrance } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils";
 
 export default function Notifications() {
-  const { notifications, markNotificationRead, markAllNotificationsRead } = useDemoStore();
+  const { notifications, markNotificationRead, markAllNotificationsRead } = useDemoStore(
+    useShallow((s) => ({
+      notifications: s.notifications,
+      markNotificationRead: s.markNotificationRead,
+      markAllNotificationsRead: s.markAllNotificationsRead,
+    }))
+  );
   const [filter, setFilter] = useState<"All" | "Unread" | "Alert" | "Reminder" | "Message">("All");
 
   const filtered = notifications.filter((n) => {

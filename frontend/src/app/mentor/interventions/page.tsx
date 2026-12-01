@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Activity, CheckCircle2, Plus, TrendingUp } from "lucide-react";
 import { mentorApi } from "@/lib/portal-api";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,15 @@ import { PageEntrance } from "@/components/ui/MotionPrimitives";
 
 export default function InterventionsPage() {
   const { mentees, mentorFollowUps, interventionOutcomes, completeFollowUp, hydrateMentorData } =
-    useDemoStore();
+    useDemoStore(
+      useShallow((s) => ({
+        mentees: s.mentees,
+        mentorFollowUps: s.mentorFollowUps,
+        interventionOutcomes: s.interventionOutcomes,
+        completeFollowUp: s.completeFollowUp,
+        hydrateMentorData: s.hydrateMentorData,
+      }))
+    );
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedMenteeId, setSelectedMenteeId] = useState("");

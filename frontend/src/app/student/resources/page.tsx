@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Bookmark, BookOpen, Download, ExternalLink, FileText, Search, Sparkles, Video } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore, type Resource } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,12 @@ import { PageEntrance } from "@/components/ui/MotionPrimitives";
 import { cn } from "@/lib/utils";
 
 export default function Resources() {
-  const { resources, toggleResourceSaved } = useDemoStore();
+  const { resources, toggleResourceSaved } = useDemoStore(
+    useShallow((s) => ({
+      resources: s.resources,
+      toggleResourceSaved: s.toggleResourceSaved,
+    }))
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"All" | "Video" | "Article" | "Interactive" | "Saved">("All");
   const [activeResource, setActiveResource] = useState<Resource | null>(null);

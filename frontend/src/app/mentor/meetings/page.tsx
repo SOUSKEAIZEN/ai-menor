@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Calendar, Clock, MapPin, Plus, Video } from "lucide-react";
 import { mentorApi } from "@/lib/portal-api";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +14,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageEntrance } from "@/components/ui/MotionPrimitives";
 
 export default function MeetingsPage() {
-  const { mentorMeetings, mentees, hydrateMentorData } = useDemoStore();
+  const { mentorMeetings, mentees, hydrateMentorData } = useDemoStore(
+    useShallow((s) => ({
+      mentorMeetings: s.mentorMeetings,
+      mentees: s.mentees,
+      hydrateMentorData: s.hydrateMentorData,
+    }))
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [studentId, setStudentId] = useState("");

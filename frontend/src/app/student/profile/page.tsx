@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Award, Book, Mail, MapPin, Target, Trophy } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -10,7 +11,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageEntrance } from "@/components/ui/MotionPrimitives";
 
 export default function Profile() {
-  const { user, subjects, achievements, mentor } = useDemoStore();
+  const { user, subjects, achievements, mentor } = useDemoStore(
+    useShallow((s) => ({
+      user: s.user,
+      subjects: s.subjects,
+      achievements: s.achievements,
+      mentor: s.mentor,
+    }))
+  );
 
   const initials = user.name
     .split(" ")

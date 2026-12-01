@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AlertCircle, Calendar, CheckCircle2, XCircle } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { LazyAttendanceTargetBarChart } from "@/components/charts/LazyCharts";
 import { Badge } from "@/components/ui/Badge";
@@ -14,7 +15,16 @@ import { cn } from "@/lib/utils";
 
 export default function Attendance() {
   const { user, subjects, studySessions, loadingStudent, studentError, hydrateStudentData } =
-    useDemoStore();
+    useDemoStore(
+      useShallow((s) => ({
+        user: s.user,
+        subjects: s.subjects,
+        studySessions: s.studySessions,
+        loadingStudent: s.loadingStudent,
+        studentError: s.studentError,
+        hydrateStudentData: s.hydrateStudentData,
+      }))
+    );
 
   if (loadingStudent && subjects.length === 0) {
     return (

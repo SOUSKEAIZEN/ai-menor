@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -39,7 +40,19 @@ export default function MentorDashboard() {
     dismissPriority,
     actionPriority,
     completeFollowUp,
-  } = useDemoStore();
+  } = useDemoStore(
+    useShallow((s) => ({
+      mentor: s.mentor,
+      mentees: s.mentees,
+      mentoringPriorities: s.mentoringPriorities,
+      mentorMeetings: s.mentorMeetings,
+      mentorFollowUps: s.mentorFollowUps,
+      interventionOutcomes: s.interventionOutcomes,
+      dismissPriority: s.dismissPriority,
+      actionPriority: s.actionPriority,
+      completeFollowUp: s.completeFollowUp,
+    }))
+  );
 
   const [activeTab, setActiveTab] = useState<"priorities" | "followups" | "outcomes">("priorities");
 

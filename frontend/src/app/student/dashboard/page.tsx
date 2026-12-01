@@ -17,6 +17,7 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useDemoStore } from "@/store/demo-state";
 import { LazyStudentProgressBarChart } from "@/components/charts/LazyCharts";
 import { Badge } from "@/components/ui/Badge";
@@ -39,7 +40,20 @@ export default function StudentDashboard() {
     loadingStudent,
     studentError,
     hydrateStudentData,
-  } = useDemoStore();
+  } = useDemoStore(
+    useShallow((s) => ({
+      user: s.user,
+      subjects: s.subjects,
+      tasks: s.tasks,
+      goals: s.goals,
+      mentor: s.mentor,
+      studySessions: s.studySessions,
+      notifications: s.notifications,
+      loadingStudent: s.loadingStudent,
+      studentError: s.studentError,
+      hydrateStudentData: s.hydrateStudentData,
+    }))
+  );
 
   if (loadingStudent && subjects.length === 0) {
     return (
