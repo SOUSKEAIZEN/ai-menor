@@ -20,8 +20,16 @@ const navLinks = [
 
 export default function MarketingHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 14);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -43,7 +51,12 @@ export default function MarketingHeader() {
   return (
     <>
       <div className="fixed top-3 sm:top-4 left-0 right-0 z-40 px-3 sm:px-6 pointer-events-none">
-        <header className="max-w-7xl mx-auto h-16 floating-header px-4 sm:px-6 flex items-center justify-between gap-4 pointer-events-auto">
+        <header
+          className={cn(
+            "max-w-7xl mx-auto h-16 floating-header px-4 sm:px-6 flex items-center justify-between gap-4 pointer-events-auto",
+            isScrolled && "floating-header-scrolled"
+          )}
+        >
           <BrandLogo href="/" />
 
           <nav className="hidden lg:flex items-center gap-1">
@@ -54,10 +67,10 @@ export default function MarketingHeader() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "px-3.5 py-2 rounded-[11px] text-sm font-medium transition-colors",
+                    "px-3.5 py-2 rounded-[11px] text-sm font-medium transition-all duration-200 border",
                     isActive
-                      ? "bg-[#FAEDF0] text-[#641E35] font-semibold"
-                      : "text-[#786A70] hover:text-[#641E35] hover:bg-[#FAEDF0]/60"
+                      ? "bg-[#FAEDF0]/90 text-[#641E35] font-semibold border-[#EAC2CE]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+                      : "text-[#786A70] border-transparent hover:text-[#641E35] hover:bg-white/70 hover:border-[#EADFE2]/80 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
                   )}
                 >
                   {link.name}
@@ -107,9 +120,9 @@ export default function MarketingHeader() {
               animate={{ x: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { x: "105%" }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-3 right-3 w-[290px] max-w-[calc(100vw-1.5rem)] rounded-[22px] bg-white border border-[#EADFE2] shadow-[0_24px_50px_-12px_rgba(72,22,41,0.22)] flex flex-col z-50"
+              className="fixed inset-y-3 right-3 w-[290px] max-w-[calc(100vw-1.5rem)] floating-sidebar flex flex-col z-50"
             >
-              <div className="h-16 flex items-center justify-between px-4 border-b border-[#EADFE2] shrink-0">
+              <div className="h-16 flex items-center justify-between px-4 border-b border-[#EADFE2]/75 shrink-0">
                 <BrandLogo href="/" />
                 <button
                   type="button"

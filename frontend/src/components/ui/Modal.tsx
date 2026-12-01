@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, description, children, className }
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.18 }}
-            className="fixed inset-0 bg-[#30252A]/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#30252A]/35 backdrop-blur-md"
             onClick={onClose}
           />
           <motion.div
@@ -45,9 +45,9 @@ export function Modal({ open, onClose, title, description, children, className }
             initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative z-10 w-full max-w-lg rounded-[20px] sm:rounded-[24px] bg-white glass-dropdown p-4 sm:p-6 max-h-[90dvh] overflow-y-auto custom-scrollbar",
+              "relative z-10 w-full max-w-lg rounded-[20px] sm:rounded-[24px] glass-dropdown p-4 sm:p-6 max-h-[90dvh] overflow-y-auto custom-scrollbar",
               className
             )}
           >

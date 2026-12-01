@@ -48,7 +48,7 @@ export default function LoginPage() {
       </div>
 
       {error && (
-        <div className="p-3 rounded-[13px] bg-[#FAEDF0] border border-[#EAC2CE] text-[#641E35] text-xs font-semibold flex items-center gap-2">
+        <div className="p-3 rounded-[13px] bg-[#FAEDF0]/85 backdrop-blur-sm border border-[#EAC2CE] text-[#641E35] text-xs font-semibold flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>

@@ -50,10 +50,12 @@ export function DashboardShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const profileRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -94,6 +96,22 @@ export function DashboardShell({
   }, []);
 
   useEffect(() => {
+    const mainEl = mainRef.current;
+    const handleScroll = () => {
+      const mainTop = mainEl ? mainEl.scrollTop : 0;
+      const winTop = typeof window !== "undefined" ? window.scrollY : 0;
+      setIsScrolled(mainTop > 10 || winTop > 10);
+    };
+    handleScroll();
+    mainEl?.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      mainEl?.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
     if (!mobileMenuOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -113,26 +131,26 @@ export function DashboardShell({
             href={item.href}
             onClick={onNavigate}
             className={cn(
-              "group relative flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[13px] text-[13.5px] font-semibold transition-all duration-200",
+              "group relative flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[13px] text-[13.5px] font-semibold transition-all duration-200 ease-out",
               isActive
-                ? "bg-white text-[#641E35] shadow-[0_6px_16px_-6px_rgba(72,22,41,0.12)] border border-[#EADFE2]"
-                : "text-[#30252A]/85 hover:bg-[#FAEDF0]/80 hover:text-[#641E35] border border-transparent"
+                ? "bg-white/92 backdrop-blur-sm text-[#641E35] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_18px_-6px_rgba(72,22,41,0.13)] border border-[#EAC2CE]/80"
+                : "text-[#30252A]/85 hover:bg-white/65 hover:border-[#EAC2CE]/55 hover:text-[#641E35] hover:shadow-[0_4px_12px_-6px_rgba(72,22,41,0.1)] border border-transparent"
             )}
           >
             {isActive && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#641E35] rounded-r-full" />
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#641E35] rounded-r-full shadow-[0_0_8px_rgba(100,30,53,0.3)]" />
             )}
             <span className="flex items-center gap-3 min-w-0">
               <Icon
                 className={cn(
-                  "w-[18px] h-[18px] shrink-0 transition-colors",
+                  "w-[18px] h-[18px] shrink-0 transition-colors duration-200",
                   isActive ? "text-[#641E35]" : "text-[#786A70] group-hover:text-[#7B2945]"
                 )}
               />
               <span className="truncate">{item.name}</span>
             </span>
             {item.badge !== undefined && Number(item.badge) > 0 && (
-              <span className="px-2 py-0.5 rounded-[8px] text-[11px] font-bold bg-[#DDF3F0] text-[#168F91] border border-[#35B6B0]/30 shrink-0">
+              <span className="px-2 py-0.5 rounded-[8px] text-[11px] font-bold bg-[#DDF3F0] text-[#168F91] border border-[#35B6B0]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_2px_6px_-2px_rgba(22,143,145,0.22)] shrink-0">
                 {item.badge}
               </span>
             )}
@@ -146,6 +164,7 @@ export function DashboardShell({
     <div className="min-h-[100dvh] lg:h-[100dvh] bg-[#FBF8F7] text-[#30252A] flex ambient-bg p-2.5 sm:p-3 lg:p-4 gap-3.5 lg:gap-4 overflow-x-clip">
       <div className="ambient-blob-1" />
       <div className="ambient-blob-2" />
+      <div className="ambient-blob-3" />
 
       {/* Mobile & Tablet Slide-in Drawer */}
       <AnimatePresence>
@@ -156,7 +175,7 @@ export function DashboardShell({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
-              className="fixed inset-0 bg-[#30252A]/40 backdrop-blur-sm"
+              className="fixed inset-0 bg-[#30252A]/35 backdrop-blur-md"
               onClick={() => setMobileMenuOpen(false)}
             />
             <motion.aside
@@ -164,15 +183,15 @@ export function DashboardShell({
               animate={{ x: 0 }}
               exit={shouldReduceMotion ? { opacity: 0 } : { x: "-105%" }}
               transition={{ duration: shouldReduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-3 left-3 w-[272px] max-w-[calc(100vw-1.5rem)] rounded-[22px] bg-white border border-[#EADFE2] shadow-[0_24px_50px_-12px_rgba(72,22,41,0.22)] flex flex-col z-50"
+              className="fixed inset-y-3 left-3 w-[272px] max-w-[calc(100vw-1.5rem)] floating-sidebar flex flex-col z-50"
             >
-              <div className="h-16 flex items-center justify-between px-4 border-b border-[#EADFE2] shrink-0">
+              <div className="h-16 flex items-center justify-between px-4 border-b border-[#EADFE2]/75 shrink-0">
                 <BrandLogo href={portalHomeHref} badge={portalLabel} />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="w-9 h-9 rounded-[11px] bg-[#FAEDF0] text-[#641E35] hover:bg-[#F4DCE2] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-[11px] bg-[#FAEDF0]/90 text-[#641E35] hover:bg-[#F4DCE2] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -181,7 +200,7 @@ export function DashboardShell({
                 {renderNavLinks(() => setMobileMenuOpen(false))}
               </nav>
               {footerLinks && footerLinks.length > 0 && (
-                <div className="p-3 border-t border-[#EADFE2] flex items-center gap-2 bg-[#FAEDF0]/40 rounded-b-[22px]">
+                <div className="p-3 border-t border-[#EADFE2]/75 flex items-center gap-2 bg-[#FAEDF0]/35 backdrop-blur-sm rounded-b-[22px]">
                   {footerLinks.map((link) => {
                     const Icon = link.icon;
                     const active = pathname === link.href;
@@ -191,9 +210,9 @@ export function DashboardShell({
                         href={link.href}
                         onClick={() => setMobileMenuOpen(false)}
                         className={cn(
-                          "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-[12px] text-xs font-semibold transition-colors",
+                          "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-[12px] text-xs font-semibold transition-all duration-200",
                           active
-                            ? "bg-white text-[#641E35] border border-[#EADFE2] shadow-xs"
+                            ? "bg-white/95 text-[#641E35] border border-[#EADFE2] shadow-xs"
                             : "text-[#786A70] hover:bg-white/70 hover:text-[#641E35]"
                         )}
                       >
@@ -211,14 +230,14 @@ export function DashboardShell({
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-[252px] shrink-0 floating-sidebar flex-col h-full">
-        <div className="h-16 flex items-center px-4 border-b border-[#EADFE2] shrink-0">
+        <div className="h-16 flex items-center px-4 border-b border-[#EADFE2]/75 shrink-0">
           <BrandLogo href={portalHomeHref} badge={portalLabel} />
         </div>
         <nav className="flex-1 overflow-y-auto p-3.5 custom-scrollbar">
           {renderNavLinks()}
         </nav>
         {footerLinks && footerLinks.length > 0 && (
-          <div className="p-3 border-t border-[#EADFE2] flex items-center gap-2 bg-[#FAEDF0]/45 rounded-b-[22px]">
+          <div className="p-3 border-t border-[#EADFE2]/75 flex items-center gap-2 bg-[#FAEDF0]/35 backdrop-blur-sm rounded-b-[22px]">
             {footerLinks.map((link) => {
               const Icon = link.icon;
               const active = pathname === link.href;
@@ -227,10 +246,10 @@ export function DashboardShell({
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs font-semibold transition-colors",
+                    "flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[11px] text-xs font-semibold transition-all duration-200",
                     active
-                      ? "bg-white text-[#641E35] border border-[#EADFE2] shadow-xs"
-                      : "text-[#786A70] hover:bg-white/80 hover:text-[#641E35]"
+                      ? "bg-white/95 text-[#641E35] border border-[#EADFE2] shadow-xs"
+                      : "text-[#786A70] hover:bg-white/75 hover:text-[#641E35]"
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -245,13 +264,18 @@ export function DashboardShell({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col lg:h-full gap-3.5">
         {/* Floating Header */}
-        <header className="relative h-16 shrink-0 floating-header flex items-center justify-between px-3.5 sm:px-5 z-40">
+        <header
+          className={cn(
+            "relative h-16 shrink-0 floating-header flex items-center justify-between px-3.5 sm:px-5 z-40",
+            isScrolled && "floating-header-scrolled"
+          )}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden w-10 h-10 rounded-[12px] bg-[#FAEDF0]/80 hover:bg-[#F4DCE2] text-[#641E35] border border-[#EAC2CE]/70 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="lg:hidden w-10 h-10 rounded-[12px] bg-[#FAEDF0]/85 hover:bg-[#F4DCE2] text-[#641E35] border border-[#EAC2CE]/75 flex items-center justify-center transition-all duration-200 shrink-0 cursor-pointer shadow-xs"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -259,7 +283,7 @@ export function DashboardShell({
               <BrandLogo href={portalHomeHref} className="scale-90 origin-left" />
             </div>
             <div className="hidden lg:flex items-center gap-2.5 min-w-0">
-              <span className="px-2.5 py-1 rounded-[9px] bg-[#FAEDF0] text-[#641E35] border border-[#EAC2CE] text-xs font-semibold">
+              <span className="px-2.5 py-1 rounded-[9px] bg-[#FAEDF0]/90 text-[#641E35] border border-[#EAC2CE]/85 text-xs font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
                 {portalLabel} Portal
               </span>
               {activeNav && (
@@ -278,11 +302,11 @@ export function DashboardShell({
               <Link
                 href={notificationsHref}
                 aria-label="View notifications"
-                className="relative w-10 h-10 rounded-[12px] bg-white/80 border border-[#EADFE2] text-[#30252A] hover:border-[#7B2945]/40 hover:text-[#641E35] flex items-center justify-center transition-colors"
+                className="relative w-10 h-10 rounded-[12px] bg-white/75 backdrop-blur-md border border-[#EADFE2]/90 text-[#30252A] hover:bg-white hover:border-[#EAC2CE] hover:text-[#641E35] hover:shadow-[0_6px_16px_-6px_rgba(72,22,41,0.12)] flex items-center justify-center transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
               >
                 <Bell className="w-[18px] h-[18px]" />
                 {notificationCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[7px] bg-[#168F91] text-white text-[10px] font-bold flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-[7px] bg-[#168F91] text-white text-[10px] font-bold flex items-center justify-center shadow-[0_2px_8px_rgba(22,143,145,0.35)]">
                     {notificationCount}
                   </span>
                 )}
@@ -295,9 +319,9 @@ export function DashboardShell({
                 onClick={() => setProfileMenuOpen((v) => !v)}
                 aria-expanded={profileMenuOpen}
                 aria-label="Open account menu"
-                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 rounded-[14px] bg-white/85 border border-[#EADFE2] hover:border-[#7B2945]/40 transition-all cursor-pointer"
+                className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1.5 rounded-[14px] bg-white/75 backdrop-blur-md border border-[#EADFE2]/90 hover:bg-white hover:border-[#EAC2CE] hover:shadow-[0_6px_16px_-6px_rgba(72,22,41,0.12)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-200 cursor-pointer"
               >
-                <span className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#641E35] to-[#481629] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                <span className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#641E35] to-[#481629] text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-[0_3px_8px_-2px_rgba(72,22,41,0.35)]">
                   {user.initials}
                 </span>
                 <span className="hidden sm:flex flex-col text-left leading-tight">
@@ -320,10 +344,10 @@ export function DashboardShell({
                     initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
-                    transition={{ duration: shouldReduceMotion ? 0 : 0.16 }}
-                    className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-[18px] bg-white glass-dropdown z-50 overflow-hidden"
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-[18px] glass-dropdown z-50 overflow-hidden"
                   >
-                    <div className="p-4 border-b border-[#EADFE2] bg-[#FAEDF0]">
+                    <div className="p-4 border-b border-[#EADFE2]/80 bg-[#FAEDF0]/70 backdrop-blur-sm">
                       <p className="font-bold text-[#30252A] text-sm truncate">{user.name}</p>
                       <p className="text-xs text-[#786A70] truncate mt-0.5">{user.email}</p>
                     </div>
@@ -335,7 +359,7 @@ export function DashboardShell({
                             key={link.href}
                             href={link.href}
                             onClick={() => setProfileMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#30252A] hover:bg-[#FAEDF0] hover:text-[#641E35] rounded-[11px] transition-colors"
+                            className="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-[#30252A] hover:bg-[#FAEDF0]/80 hover:text-[#641E35] rounded-[11px] transition-colors duration-150"
                           >
                             <Icon className="w-4 h-4 text-[#786A70]" />
                             {link.name}
@@ -343,12 +367,12 @@ export function DashboardShell({
                         );
                       })}
                     </div>
-                    <div className="p-1.5 border-t border-[#EADFE2]">
+                    <div className="p-1.5 border-t border-[#EADFE2]/80">
                       <button
                         type="button"
                         disabled={loggingOut}
                         onClick={() => void handleLogout()}
-                        className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-semibold text-[#641E35] hover:bg-[#F4DCE2]/70 rounded-[11px] transition-colors cursor-pointer disabled:opacity-60"
+                        className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-semibold text-[#641E35] hover:bg-[#F4DCE2]/75 rounded-[11px] transition-colors duration-150 cursor-pointer disabled:opacity-60"
                       >
                         <LogOut className="w-4 h-4" />
                         {loggingOut ? "Logging out..." : "Log out"}
@@ -362,7 +386,10 @@ export function DashboardShell({
         </header>
 
         {/* Scrollable Content Surface */}
-        <main className="relative z-10 flex-1 min-w-0 overflow-x-clip overflow-y-auto custom-scrollbar rounded-[24px] bg-white/85 backdrop-blur-xl border border-[#EADFE2] p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_28px_-12px_rgba(72,22,41,0.06)]">
+        <main
+          ref={mainRef}
+          className="relative z-10 flex-1 min-w-0 overflow-x-clip overflow-y-auto custom-scrollbar rounded-[24px] bg-white/94 border border-[#EADFE2]/90 p-3.5 sm:p-5 lg:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_8px_28px_-12px_rgba(72,22,41,0.06)]"
+        >
           <div className={contentMaxWidthClass}>{children}</div>
         </main>
       </div>
